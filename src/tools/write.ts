@@ -315,6 +315,7 @@ export function registerWriteTools(
         headers: { ...auth.headers, "User-Agent": `debitura-mcp/${SERVER_VERSION}` },
         body: form,
       });
+      // Same rule as the typed client's 401 hook (src/client.ts): drop a refused pass.
       if (response.status === 401) auth.onUnauthorized?.();
       const responseBody = await response.json().catch(() => undefined);
       if (!response.ok) return apiErrorResult(response.status, responseBody);

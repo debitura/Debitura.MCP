@@ -35,6 +35,13 @@ export function createApiClient(auth: ApiAuth): CustomerApiClient {
     },
   });
   const { onUnauthorized } = auth;
+  // Rule: a Customer API 401 to a connected assistant's pass drops that cached
+  //       pass, so the next call swaps again at Core and, if the connection is
+  //       gone, gets the sign-in 401.
+  // Why: Disconnect and a password change must reach the user within one call,
+  //      not when the cached pass would have expired (up to 9 minutes).
+  // Breaks if: the hand-built upload in tools/write.ts loses its copy of this
+  //      check, or the hook is attached to API-key auth (apiKeyAuth sets none).
   if (onUnauthorized) {
     client.use({
       onResponse({ response }) {
