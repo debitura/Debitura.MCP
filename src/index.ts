@@ -130,8 +130,8 @@ app.post("/mcp", async (req: Request, res: Response) => {
   } else if (step.kind === "keyless") {
     auth = apiKeyAuth(DISCOVERY_SENTINEL_KEY);
   } else if (step.kind === "legacy-refusal") {
-    // Before DEB-9577 (and with the switch off): a plain 401, no sign-in challenge.
-    track(false);
+    // Before DEB-9577 (and with the switch off): a plain 401, no sign-in challenge,
+    // and — as before — not sent to telemetry (only sign-in refusals are counted).
     res.status(401).json({
       jsonrpc: "2.0",
       error: {
