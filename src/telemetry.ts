@@ -2,8 +2,8 @@
  * App Insights custom events for tool calls (DEB-9129).
  *
  * Rule: one `McpToolCall` event per tools/call message, with exactly the
- *       properties tool, client, authenticated, rateLimited and (open tools
- *       only) country.
+ *       properties tool, client, authenticated, authType, rateLimited and (open
+ *       tools only) country. Calls refused for missing sign-in are sent too.
  * Why: we count tool calls per week by tool and client without storing anything
  *      about the person: no IP, no API key, no arguments or amounts.
  * Breaks if: a property is added from the request body or headers.
@@ -17,6 +17,8 @@ export interface ToolCallEvent {
   tool: string;
   client: string;
   authenticated: boolean;
+  /** Which credential the request carried (DEB-9577): an API key, an OAuth token, or none. */
+  authType: "key" | "oauth" | "none";
   rateLimited: boolean;
   /** Alpha-2 or "unresolved"; only for the open tools. */
   country?: string;
@@ -52,6 +54,7 @@ export function trackToolCall(event: ToolCallEvent): void {
     tool: event.tool,
     client: event.client,
     authenticated: String(event.authenticated),
+    authType: event.authType,
     rateLimited: String(event.rateLimited),
   };
   if (event.country) properties.country = event.country;

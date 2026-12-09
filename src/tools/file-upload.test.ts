@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildServer } from "../server.js";
+import { apiKeyAuth } from "../client.js";
 
 // GUARD: new document types refused or omitted types defaulted by MCP prevent
 // integrators from identifying evidence correctly. Exercise the registered tool
@@ -15,7 +16,7 @@ it("upload_case_file_NewAndLegacyTypesOrOmission_ForwardsChosenTypeWithoutDefaul
     observed.push(form.get("DocumentType") as string | null);
     return Response.json({ documentType: form.get("DocumentType") });
   });
-  const server = buildServer("synthetic-creditor-key");
+  const server = buildServer(apiKeyAuth("synthetic-creditor-key"));
   const client = new Client({ name: "upload-contract-test", version: "1.0.0" });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   await server.connect(serverTransport);

@@ -1,4 +1,5 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { OAUTH_CONNECT_ENABLED } from "../config.js";
 
 /** Wrap successful API data as a JSON text result. */
 export function jsonResult(data: unknown): CallToolResult {
@@ -261,7 +262,9 @@ export function apiErrorResult(
       : `\n${typeof translatedBody === "string" ? translatedBody : JSON.stringify(translatedBody, null, 2)}`;
   const hint =
     status === 401
-      ? "\nThe API key was rejected. Verify the XApiKey from app.debitura.com/CreditorApiKey."
+      ? OAUTH_CONNECT_ENABLED
+        ? "\nThe API key or sign-in was rejected. With an API key, verify the XApiKey from app.debitura.com/CreditorApiKey; if you connected by signing in, sign in to Debitura again."
+        : "\nThe API key was rejected. Verify the XApiKey from app.debitura.com/CreditorApiKey."
       : status === 422
         ? "\nThis is a business validation error — read the payload above; it may contain required signing URLs or duplicate-reference details."
         : "";

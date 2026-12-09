@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CustomerApiClient } from "../client.js";
+import type { ApiAuth, CustomerApiClient } from "../client.js";
 import { API_BASE_URL, SERVER_VERSION } from "../config.js";
 import { jsonResult, apiErrorResult, isBusinessErrorResponse } from "./results.js";
 import { claimLinesSchema, validateClaimAmountAndAge } from "./claim-amount.js";
@@ -33,8 +33,16 @@ const ALLOWED_EXTENSIONS = new Set([
 export function registerWriteTools(
   server: McpServer,
   api: CustomerApiClient,
-  apiKey: string,
+  auth: ApiAuth,
+  options: { oauth: boolean } = { oauth: false },
 ): void {
+  // DEB-9577: these sentences appear only with OAuth sign-in switched on.
+  const signedInAssignee = options.oauth
+    ? ". When connected by signing in to Debitura, only the signed-in person may be named."
+    : "";
+  const signedInSender = options.oauth
+    ? " When connected by signing in to Debitura, leave the sender out: the message is sent as the signed-in person, and naming anyone else is refused."
+    : "";
   server.registerTool(
     "create_case",
     {
@@ -123,7 +131,8 @@ export function registerWriteTools(
           .string()
           .optional()
           .describe(
-            "Email of the team member to own the case (use list_team_members to find valid team members)",
+            "Email of the team member to own the case (use list_team_members to find valid team members)" +
+              signedInAssignee,
           ),
         allowPendingContracts: z
           .boolean()
@@ -302,10 +311,12 @@ export function registerWriteTools(
 
       const response = await fetch(`${API_BASE_URL}/cases/${caseId}/files`, {
         method: "POST",
-        // multipart upload bypasses the typed client; match its XApiKey + User-Agent headers.
-        headers: { XApiKey: apiKey, "User-Agent": `debitura-mcp/${SERVER_VERSION}` },
+        // multipart upload bypasses the typed client; match its auth + User-Agent headers.
+        headers: { ...auth.headers, "User-Agent": `debitura-mcp/${SERVER_VERSION}` },
         body: form,
       });
+      // Same rule as the typed client's 401 hook (src/client.ts): drop a refused pass.
+      if (response.status === 401) auth.onUnauthorized?.();
       const responseBody = await response.json().catch(() => undefined);
       if (!response.ok) return apiErrorResult(response.status, responseBody);
       return jsonResult(responseBody);
@@ -320,7 +331,8 @@ export function registerWriteTools(
         "Send a chat message on a case to the collection partner handling it. The partner is notified " +
         "by email. The message is attributed to a named team member, so a sender is REQUIRED: pass the " +
         "sender's userId or email from list_team_members. Ask the user who the message should be sent as " +
-        "if it is not obvious.",
+        "if it is not obvious." +
+        signedInSender,
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
         message: z.string().min(1).describe("The message to send"),
@@ -337,7 +349,12 @@ export function registerWriteTools(
       annotations: { title: "Send Case Message", ...WRITE_ANNOTATIONS, idempotentHint: false },
     },
     async ({ caseId, message, senderUserId, senderEmail }) => {
-      if (!senderUserId && !senderEmail) {
+      // Rule: with a connected assistant's pass no sender is required; the Customer
+      //       API posts as the connected person and refuses anyone else (DEB-9574).
+      // Why: under OAuth the sender is locked to whoever connected the assistant.
+      // Breaks if: the pre-check is applied to a pass (every message fails) or
+      //       dropped for an API key (the Customer API's 400 replaces this guidance).
+      if (!auth.delegated && !senderUserId && !senderEmail) {
         return {
           isError: true,
           content: [
