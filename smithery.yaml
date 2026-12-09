@@ -7,17 +7,17 @@ startCommand:
   # header (it has no query-param fallback), so `x-to` maps the config value to that
   # header — without this mapping Smithery would default to a query param and auth
   # would fail. The key is the tenant boundary and is never stored server-side.
+  # It is optional: without it, clients that support OAuth sign in to Debitura.
   configSchema:
     type: object
-    required:
-      - apiKey
     properties:
       apiKey:
         type: string
         title: Debitura API Key
         description: >-
           Your Debitura API key, sent on every request as the XApiKey header.
-          Create one at https://app.debitura.com/CreditorApiKey
+          Create one at https://app.debitura.com/CreditorApiKey. Optional: leave it
+          out to sign in to Debitura with OAuth instead.
         x-to:
           header: XApiKey
     additionalProperties: false

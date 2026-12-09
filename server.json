@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.debitura/mcp-server",
-  "description": "Cross-border debt collection: submit and track cases handled by local partners in 183 countries.",
+  "description": "Cross-border debt collection: submit and track cases handled by local partners in 180 countries.",
   "version": "1.0.0",
   "repository": {
     "url": "https://github.com/debitura/Debitura.MCP",
@@ -15,8 +15,8 @@
       "headers": [
         {
           "name": "XApiKey",
-          "description": "Your Debitura API key. Create one at https://app.debitura.com/CreditorApiKey",
-          "isRequired": true,
+          "description": "Your Debitura API key (create one at https://app.debitura.com/CreditorApiKey), or leave it out and sign in to Debitura with OAuth when your client asks.",
+          "isRequired": false,
           "isSecret": true
         }
       ]

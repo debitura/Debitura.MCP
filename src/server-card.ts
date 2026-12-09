@@ -1,7 +1,8 @@
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { buildServer } from "./server.js";
-import { SERVER_NAME, SERVER_VERSION } from "./config.js";
+import { apiKeyAuth } from "./client.js";
+import { OAUTH_CONNECT_ENABLED, SERVER_NAME, SERVER_VERSION } from "./config.js";
 
 /**
  * Static "server card" served at `/.well-known/mcp/server-card.json`.
@@ -30,7 +31,7 @@ export interface ServerCard {
 }
 
 export async function buildServerCard(): Promise<ServerCard> {
-  const server = buildServer("server-card-introspection");
+  const server = buildServer(apiKeyAuth("server-card-introspection"));
   const client = new Client({ name: "debitura-mcp-server-card", version: SERVER_VERSION });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   try {
@@ -41,9 +42,13 @@ export async function buildServerCard(): Promise<ServerCard> {
     const prompts = caps?.prompts ? (await client.listPrompts()).prompts : [];
     return {
       serverInfo: { name: SERVER_NAME, version: SERVER_VERSION },
-      // API-key auth: the load-bearing signal for scanners is `required: true`,
-      // which tells them to use this card instead of attempting an unauth scan.
-      authentication: { required: true, schemes: ["apiKey"] },
+      // The load-bearing signal for scanners is `required: true`, which tells them
+      // to use this card instead of attempting an unauth scan. OAuth sign-in is
+      // listed only while it is switched on (DEB-9577).
+      authentication: {
+        required: true,
+        schemes: OAUTH_CONNECT_ENABLED ? ["apiKey", "oauth2"] : ["apiKey"],
+      },
       tools: tools.map((t) => ({
         name: t.name,
         description: t.description,
