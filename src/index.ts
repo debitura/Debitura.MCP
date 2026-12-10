@@ -31,6 +31,15 @@ app.get("/healthz", (_req, res) => {
   res.json({ status: "ok", version: SERVER_VERSION });
 });
 
+// OpenAI verifies ownership of this production hostname before scanning the directory app.
+app.get("/.well-known/openai-apps-challenge", (req, res) => {
+  if (req.hostname !== "mcp.debitura.com") {
+    res.sendStatus(404);
+    return;
+  }
+  res.type("text/plain").send("vaJgO6CvDb7zHjHCX1ZVqoCBIxpjCjFhU4XG7ZKXI14");
+});
+
 // Static server card for directory scanners (Smithery et al.) that can't complete
 // an authenticated tools/list scan. Built once on first request and cached — it's
 // derived purely from the registered tool/resource/prompt set, so it never changes
