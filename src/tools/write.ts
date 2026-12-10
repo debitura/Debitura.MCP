@@ -41,22 +41,16 @@ export function registerWriteTools(
     ? ". When connected by signing in to Debitura, only the signed-in person may be named."
     : "";
   const signedInSender = options.oauth
-    ? " When connected by signing in to Debitura, leave the sender out: the message is sent as the signed-in person, and naming anyone else is refused."
+    ? " When connected by signing in to Debitura, the sender defaults to the signed-in person and naming anyone else is refused."
     : "";
   server.registerTool(
     "create_case",
     {
       title: "Create Collection Case",
       description:
-        "Submit a debt collection case to Debitura. This is a LEGAL AND FINANCIAL ACTION: a collection " +
-        "partner starts recovery against the debtor, and contractual fees apply on success.\n\n" +
-        "Required workflow — never skip it:\n" +
-        "1. Call preview_case first and show the user the pricing, assigned partner, and any contracts that need signing.\n" +
-        "2. Ask the user to explicitly confirm submission.\n" +
-        "3. Only then call this tool. NEVER call it without the user's explicit confirmation in this conversation.\n\n" +
-        "Submission is idempotent: the server sends a unique Idempotency-Key and safely retries transient " +
-        "network failures without risk of duplicate cases. A 422 response is a business rejection — read its " +
-        "payload (it may contain signing URLs for required contracts, or duplicate-reference details).",
+        "Submits a debt collection case. A collection partner starts recovery against the debtor and contractual fees apply on success. " +
+        "Submission requires the user’s explicit confirmation in the current conversation after reviewing the pricing, assigned partner and required contracts. " +
+        "Retries of the same request use an idempotency key. A business rejection may include contract signing URLs or duplicate-reference details.",
       inputSchema: {
         amountToRecover: z
           .number()
@@ -131,7 +125,7 @@ export function registerWriteTools(
           .string()
           .optional()
           .describe(
-            "Email of the team member to own the case (use list_team_members to find valid team members)" +
+            "Email of the team member to own the case" +
               signedInAssignee,
           ),
         allowPendingContracts: z
@@ -328,10 +322,7 @@ export function registerWriteTools(
     {
       title: "Send Case Message",
       description:
-        "Send a chat message on a case to the collection partner handling it. The partner is notified " +
-        "by email. The message is attributed to a named team member, so a sender is REQUIRED: pass the " +
-        "sender's userId or email from list_team_members. Ask the user who the message should be sent as " +
-        "if it is not obvious." +
+        "Sends a message to the collection partner handling the case and notifies the partner by email. API-key connections require the sending team member’s ID or email." +
         signedInSender,
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
@@ -340,7 +331,7 @@ export function registerWriteTools(
           .string()
           .uuid()
           .optional()
-          .describe("Team member ID sending the message (from list_team_members)"),
+          .describe("Team member ID sending the message"),
         senderEmail: z
           .string()
           .optional()

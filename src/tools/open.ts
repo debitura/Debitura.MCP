@@ -294,9 +294,7 @@ export function registerOpenTools(server: McpServer, context: { client: string }
     {
       title: "Start a Case: Sign-up Link (no sign-in)",
       description:
-        "Get a link to create a free Debitura account with the claim's country, amount, currency and " +
-        "debtor type filled in. Only offer it when the user wants to submit the claim; it is an optional " +
-        "next step, not required to use the other tools. Works without an API key.",
+        "Returns an optional Debitura sign-up link for a proposed claim, prefilled with country, amount, currency and debtor type. Available without signing in.",
       inputSchema: {
         country: COUNTRY_INPUT,
         amount: z
