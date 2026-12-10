@@ -78,8 +78,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "Test Connection",
       description:
-        "Verify the connection to Debitura and show which creditor account the API key belongs to. " +
-        "Call this first to confirm the integration is set up correctly.",
+        "Verifies the Debitura connection and identifies the connected creditor account.",
       inputSchema: {},
       annotations: { title: "Test Connection", ...READ_ANNOTATIONS },
     },
@@ -100,8 +99,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
       title: "List Cases",
       description:
         "List the creditor's debt collection cases with pagination, status filtering, and sorting. " +
-        "Returns compact case summaries: reference, debtor name + country, amounts, lifecycle, partner, key dates. " +
-        "Use get_case for full detail on a specific case.\n\n" +
+        "Returns compact case summaries: reference, debtor name + country, amounts, lifecycle, partner, key dates.\n\n" +
         "Lifecycle values (statuses filter and output):\n" +
         "`PendingContractSigning` · `PendingVerificationInternal` · `PendingVerification` · " +
         "`NeedsAdditionalDetails` · `Leads` · `LeadsQuoteGiven` · `Active` · `Paused` · `Closed` · `Merged`\n\n" +
@@ -255,9 +253,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "Get Case Messages",
       description:
-        "Read the chat conversation on a case between you and the collection partner handling it. " +
-        "Each message includes: senderName, role (Creditor / Partner / Managed by partner), sentAt (UTC), message. " +
-        "See the debitura://glossary/chat-roles resource for what each role means.",
+        "Returns messages between the creditor and the collection partner on a case, including sender, role, time (UTC) and message text.",
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
       },
@@ -336,9 +332,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "Preview Case (Pricing & Eligibility)",
       description:
-        "Dry-run a collection case BEFORE creating it: returns eligibility, the assigned collection " +
-        "partner, pricing (success fee), and any contracts that would need signing. Nothing is persisted. " +
-        "ALWAYS call this before create_case and show the user the pricing and requirements.",
+        "Previews eligibility, the assigned collection partner, success fees and required contracts for a proposed case. No case is created.",
       inputSchema: {
         amountToRecover: z
           .number()
@@ -449,8 +443,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "List Team Members",
       description:
-        "List the team members on the creditor's Debitura account. Use this to resolve a valid sender " +
-        "(userId or email) before calling send_case_message, or a case owner for create_case.",
+        "Lists the creditor account’s team members and their IDs and email addresses.",
       inputSchema: {
         page: z.number().int().min(1).optional().describe("Page number (default 1)"),
         pageSize: z.number().int().min(1).max(100).optional().describe("Results per page"),
@@ -471,10 +464,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "List Case Files",
       description:
-        "List all documents attached to a case: file name, document type, description, upload date, " +
-        "and a time-limited SAS download URL. Each file also carries downloadUrlExpiresAt (UTC) — when " +
-        "the download URL stops working, so a cached URL can be refreshed in time. " +
-        "Use upload_case_file to attach new documents.",
+        "Lists case documents with file name, document type, description, upload date, download URL and its UTC expiry time.",
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
       },
@@ -509,11 +499,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "Get Account Summary",
       description:
-        "Return a count of cases per lifecycle stage for the creditor's account. " +
-        "Useful for a quick portfolio overview without listing all cases. " +
-        "Stages: PendingContractSigning, PendingVerificationInternal, PendingVerification, " +
-        "NeedsAdditionalDetails, Leads, LeadsQuoteGiven, Active, Paused, Closed, Merged. " +
-        "Note: these counts include the creditor's own test cases; list_cases exposes the `isTestCase` flag that marks them.",
+        "Counts cases by lifecycle stage across the creditor account, including its test cases.",
       inputSchema: {},
       annotations: { title: "Get Account Summary", ...READ_ANNOTATIONS },
     },
@@ -577,17 +563,8 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "List Tasks",
       description:
-        "List every open task (action-item) across your whole account — things the platform needs " +
-        "you to do before a case (or your account) can proceed: reply to a chat, sign a contract, " +
-        "assign a bank account, and so on. Use get_case_tasks instead to scope this to one case.\n\n" +
-        "Tasks auto-resolve once the underlying condition clears — e.g. replying to a case's chat makes " +
-        "its ReplyToChat task disappear on its own. Treat this as a live work queue, not a log: a task " +
-        "seen on one call may no longer be open on the next.\n\n" +
-        "Every task carries a solutionUrl — an absolute link a human can open to resolve it in one " +
-        "click, whatever the type. Some types (today: ReplyToChat, ClientInputRequired, MoreInfoNeeded) " +
-        "additionally carry a non-null `action` pointing at the exact API call that resolves them — " +
-        "for those, call send_case_message with the task's caseId instead of sending a human to " +
-        "solutionUrl. Tasks without an action rely on solutionUrl alone.\n\n" +
+        "Lists tasks across the creditor account, including case and account-level tasks. Tasks resolve when the underlying condition clears. " +
+        "Each task has a resolution URL. ReplyToChat, ClientInputRequired and MoreInfoNeeded may also include a structured action. " +
         `Task types: ${TASK_TYPE_VALUES.join(", ")}.`,
       inputSchema: {
         ...taskInputFields,
@@ -621,12 +598,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "Get Case Tasks",
       description:
-        "List the open tasks (action-items) attached to one specific case — same data as list_tasks, " +
-        "scoped to a single case. Use this when you're already working a specific case and want just " +
-        "its outstanding tasks.\n\n" +
-        "Note: account-level tasks that aren't tied to any one case (e.g. SignContract, AssignBankAccount " +
-        "— these block the whole account, not one case) never appear here; use list_tasks to see those.\n\n" +
-        "See list_tasks for the full task model (auto-resolve, solutionUrl, action).",
+        "Lists outstanding tasks attached to a specific case, with resolution URLs and any available structured actions. Account-wide tasks are excluded.",
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
         ...taskInputFields,
