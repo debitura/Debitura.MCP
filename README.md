@@ -5,15 +5,15 @@
 [![Node](https://img.shields.io/badge/Node-%E2%89%A520-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Docs](https://img.shields.io/badge/Docs-docs.debitura.com-0b7285.svg)](https://docs.debitura.com)
 
-**The MCP server for cross-border B2B debt collection.** Connect Claude, ChatGPT or any
+**The MCP server for cross-border B2B debt collection.** Connect Claude or any
 MCP-compatible assistant to [Debitura](https://www.debitura.com) and manage international debt
 recovery from your AI assistant: check coverage and pricing, follow your cases, read partner
 conversations and submit new collection cases. Vetted local collection partners in 180 countries
 handle the cases, and you only pay when money is recovered.
 
 - **Endpoint:** `https://mcp.debitura.com/mcp` (streamable HTTP)
-- **Sign in with Debitura (OAuth):** in Claude, Claude Code and ChatGPT, add the endpoint URL and
-  sign in when your assistant asks. No API key needed.
+- **Sign in with Debitura (OAuth):** in Claude and Claude Code, add the endpoint URL and sign in
+  when your assistant asks. No API key needed.
 - **Or use an API key:** in any other client, send your Debitura API key in the `XApiKey` header
   (or `Authorization: Bearer <key>`). Create one at
   [app.debitura.com → API key](https://app.debitura.com/CreditorApiKey).
@@ -89,10 +89,6 @@ claude mcp add --transport http debitura https://mcp.debitura.com/mcp
 
 Then run `/mcp` in Claude Code, pick `debitura` and sign in to Debitura in the browser. To use an
 API key instead, add `--header "XApiKey: YOUR_API_KEY"` to the command.
-
-### ChatGPT
-
-ChatGPT supports the same Debitura sign-in: connect the endpoint URL and sign in when ChatGPT asks.
 
 ### Cursor
 

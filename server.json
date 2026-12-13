@@ -16,7 +16,7 @@
       "headers": [
         {
           "name": "XApiKey",
-          "description": "Optional. In Claude, Claude Code and ChatGPT leave it out and sign in to Debitura when asked. In other clients use your API key from https://app.debitura.com/CreditorApiKey.",
+          "description": "Optional. In Claude and Claude Code leave it out and sign in to Debitura when asked. In other clients use your API key from https://app.debitura.com/CreditorApiKey.",
           "isRequired": false,
           "isSecret": true
         }
