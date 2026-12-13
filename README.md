@@ -194,7 +194,8 @@ docker build -t debitura-mcp . && docker run -p 3000:3000 debitura-mcp
 
 ### E2E tests
 
-Runs every tool against the test environment (creates only tagged `isTest` cases and deletes them):
+Checks the full tool list and runs the 16 account tools against the test environment (creates only
+tagged `isTest` cases and deletes them):
 
 ```bash
 DEBITURA_API_BASE_URL=https://testcustomer-api.debitura.com npm run dev   # terminal 1
@@ -204,7 +205,7 @@ DEBITURA_TEST_API_KEY=<test key> MCP_URL=http://localhost:3000/mcp npx tsx scrip
 ### Regenerating API types
 
 Types and the HTTP client are generated from the Customer API's OpenAPI spec
-(`openapi/customer-api.json`) via `openapi-typescript` — the curated 16-tool layer on top is
+(`openapi/customer-api.json`) via `openapi-typescript` — the curated tool layer on top is
 hand-written:
 
 ```bash
