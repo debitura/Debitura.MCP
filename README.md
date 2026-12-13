@@ -14,7 +14,8 @@ handle the cases, and you only pay when money is recovered.
 - **Endpoint:** `https://mcp.debitura.com/mcp` (streamable HTTP)
 - **Sign in with Debitura (OAuth):** in Claude and Claude Code, add the endpoint URL and sign in
   when your assistant asks. No API key needed.
-- **Or use an API key:** in any other client, send your Debitura API key in the `XApiKey` header
+- **Or use an API key:** in any other client that can send a request header, send your Debitura
+  API key in the `XApiKey` header
   (or `Authorization: Bearer <key>`). Create one at
   [app.debitura.com → API key](https://app.debitura.com/CreditorApiKey).
 - **No sign-in needed** for coverage, how collection works and the link to start a case.
