@@ -194,8 +194,8 @@ docker build -t debitura-mcp . && docker run -p 3000:3000 debitura-mcp
 
 ### E2E tests
 
-Checks the full tool list and runs the 16 account tools against the test environment (creates only
-tagged `isTest` cases and deletes them):
+Checks the full tool list and runs the account tools against the test environment, all except
+`list_case_files` and `get_account_summary` (creates only tagged `isTest` cases and deletes them):
 
 ```bash
 DEBITURA_API_BASE_URL=https://testcustomer-api.debitura.com npm run dev   # terminal 1
