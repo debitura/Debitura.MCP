@@ -5,18 +5,34 @@
 [![Node](https://img.shields.io/badge/Node-%E2%89%A520-339933.svg?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Docs](https://img.shields.io/badge/Docs-docs.debitura.com-0b7285.svg)](https://docs.debitura.com)
 
-**The MCP server for cross-border debt collection.** Connect Claude, Cursor, VS Code, or any
-MCP-compatible agent to [Debitura](https://www.debitura.com) and manage international debt
-recovery from your AI assistant: check case status, read partner conversations, get pricing,
-and submit new collection cases — handled by vetted local collection partners in 180 countries
-on a no-cure-no-pay basis.
+**The MCP server for cross-border B2B debt collection.** Connect Claude or any
+MCP-compatible assistant to [Debitura](https://www.debitura.com) and manage international debt
+recovery from your AI assistant: check coverage and pricing, follow your cases, read partner
+conversations and submit new collection cases. Vetted local collection partners in 180 countries
+handle the cases, and you only pay when money is recovered.
 
 - **Endpoint:** `https://mcp.debitura.com/mcp` (streamable HTTP)
-- **Auth:** your Debitura API key in the `XApiKey` header (or `Authorization: Bearer <key>`)
-- **Get a key:** log in at [app.debitura.com](https://app.debitura.com) → [API key page](https://app.debitura.com/CreditorApiKey)
+- **Sign in with Debitura (OAuth):** in Claude and Claude Code, add the endpoint URL and sign in
+  when your assistant asks. No API key needed.
+- **Or use an API key:** in any other client that can send a request header, send your Debitura
+  API key in the `XApiKey` header
+  (or `Authorization: Bearer <key>`). Create one at
+  [app.debitura.com → API key](https://app.debitura.com/CreditorApiKey).
+- **No sign-in needed** for coverage, how collection works and the link to start a case.
 - **Connector page:** [debitura.com/integration/mcp-server](https://www.debitura.com/integration/mcp-server)
+- **API docs:** [docs.debitura.com](https://docs.debitura.com) (the Customer API these tools use)
 
 ## Tools
+
+19 tools. Three work without signing in; the other 16 act on your Debitura account.
+
+### No sign-in needed
+
+| Tool              | What it does                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `check_coverage`  | Whether Debitura can collect in a country, the minimum claim and the general fee range |
+| `explain_process` | What happens step by step when a claim in a given country is sent to Debitura          |
+| `start_case_link` | A Debitura sign-up link prefilled with the claim's country, amount and currency        |
 
 ### Read
 
@@ -52,56 +68,32 @@ client also asks before running a tool depends on the client and its settings.
 ## Distribution
 
 Debitura runs this MCP server as a **hosted service** at `https://mcp.debitura.com/mcp`. That is the
-only supported way to use it — point any MCP client at the endpoint and authenticate with your
-Debitura API key (see [Install](#install) below). There is **no published npm package**: the
+only supported way to use it — point any MCP client at the endpoint and sign in, or send your
+Debitura API key (see [Connect](#connect) below). There is **no published npm package**: the
 `@debitura/mcp-server` package is private (`"private": true`) and is not distributed on the npm
 registry. The source is published so you can audit it and, if you wish, run your own copy (see
 [Self-hosting / development](#self-hosting--development)) — but normal usage is the hosted endpoint.
 
-## Install
+## Connect
 
 ### Claude (web / desktop)
 
-Settings → Connectors → **Add custom connector** → URL `https://mcp.debitura.com/mcp`.
-
-Anthropic is rolling out a **Request headers** option in that same dialog that lets you
-authenticate without OAuth — but it's a gated beta (Anthropic: "contact us for early
-access"), so most accounts won't see it yet. If you do see it, add header `x-api-key`
-with your Debitura API key as the value. If you don't, use Claude Code or the Claude
-Desktop config-file method below instead — both work today regardless of beta access.
+Settings → Connectors → **Add custom connector** → URL `https://mcp.debitura.com/mcp` → **Connect**.
+The first time a tool needs your account, Claude opens the Debitura sign-in. Sign in as a company
+admin and choose the company the connection is for. No API key is needed.
 
 ### Claude Code
 
 ```bash
-claude mcp add --transport http debitura https://mcp.debitura.com/mcp --header "XApiKey: YOUR_API_KEY"
+claude mcp add --transport http debitura https://mcp.debitura.com/mcp
 ```
 
-### Claude Desktop (no beta access to Request headers)
-
-Bypass the Connectors UI entirely by editing `claude_desktop_config.json` directly — a
-separate mechanism from the web-synced Connectors UI, no OAuth involved — using the
-[`mcp-remote`](https://www.npmjs.com/package/mcp-remote) bridge:
-
-```json
-{
-  "mcpServers": {
-    "debitura": {
-      "command": "npx",
-      "args": ["mcp-remote", "https://mcp.debitura.com/mcp", "--header", "XApiKey:${DEBITURA_KEY}"],
-      "env": { "DEBITURA_KEY": "YOUR_API_KEY" }
-    }
-  }
-}
-```
-
-File location: macOS `~/Library/Application Support/Claude/claude_desktop_config.json`,
-Windows `%APPDATA%\Claude\claude_desktop_config.json`. Restart Claude Desktop after
-saving — the server appears under Settings → Connectors → Manage connectors, even
-though you never touched "Add custom connector".
+Then run `/mcp` in Claude Code, pick `debitura` and sign in to Debitura in the browser. To use an
+API key instead, add `--header "XApiKey: YOUR_API_KEY"` to the command.
 
 ### Cursor
 
-Add to `~/.cursor/mcp.json`:
+Sign-in with Debitura is not available in Cursor; use an API key. Add to `~/.cursor/mcp.json`:
 
 ```json
 {
@@ -116,8 +108,28 @@ Add to `~/.cursor/mcp.json`:
 
 ### VS Code (GitHub Copilot)
 
+Sign-in with Debitura is not available in VS Code; use an API key:
+
 ```bash
 code --add-mcp '{"name":"debitura","type":"http","url":"https://mcp.debitura.com/mcp","headers":{"XApiKey":"YOUR_API_KEY"}}'
+```
+
+### Other clients
+
+Any MCP client that can send a request header works with an API key in `XApiKey`. Clients that
+can only start local servers can use the [`mcp-remote`](https://www.npmjs.com/package/mcp-remote)
+bridge:
+
+```json
+{
+  "mcpServers": {
+    "debitura": {
+      "command": "npx",
+      "args": ["mcp-remote", "https://mcp.debitura.com/mcp", "--header", "XApiKey:${DEBITURA_KEY}"],
+      "env": { "DEBITURA_KEY": "YOUR_API_KEY" }
+    }
+  }
+}
 ```
 
 ### Verify
@@ -126,6 +138,7 @@ Ask your assistant: _"Ping Debitura"_ → you should see `✓ Connected as {your
 
 ## Example prompts
 
+- _"Can Debitura collect a debt in Brazil, and what would it cost?"_
 - _"What's the status of my Debitura cases? Anything that needs my attention?"_
 - _"What would it cost to collect a €12,000 B2B debt in Germany?"_
 - _"Any new messages from collection partners this week?"_
@@ -133,12 +146,19 @@ Ask your assistant: _"Ping Debitura"_ → you should see `✓ Connected as {your
 
 ## Security
 
-- **Authentication & tenancy.** The `XApiKey` header IS the tenant boundary. The server is
-  **stateless** — each request creates a fresh MCP server bound to the caller's API key, which is
-  passed straight through to the Debitura Customer API. No keys or case data are stored.
+- **Sign-in with Debitura (OAuth).** Your assistant gets a token for `https://mcp.debitura.com/mcp`
+  only, for one company you chose at sign-in. The server never forwards that token: it exchanges
+  it with Debitura for a short-lived Customer API pass. The server's protected-resource metadata is
+  at `https://mcp.debitura.com/.well-known/oauth-protected-resource/mcp`; the sign-in server's
+  metadata is at `https://auth.debitura.com/.well-known/oauth-authorization-server`.
+- **API key.** With an API key, the `XApiKey` header is the tenant boundary: each request creates a
+  fresh MCP server bound to that key, which is passed straight through to the Debitura Customer
+  API.
+- **Stateless.** The MCP server writes no keys, tokens or case data to disk or a database. A
+  Customer API pass is kept in memory until shortly before it expires.
 - **Transport.** The hosted endpoint is served over HTTPS through Cloudflare.
 - **Rate limits.** Tool calls are forwarded to the Debitura Customer API, so the Customer API's
-  [rate limits](https://docs.debitura.com/developer-concepts/rate-limiting) apply to your API key.
+  [rate limits](https://docs.debitura.com/developer-concepts/rate-limiting) apply to your account.
   Some tools make several Customer API calls per invocation (e.g. `get_account_summary` queries one
   count per lifecycle stage), and each call counts.
 - **Vulnerability reports:** see [SECURITY.md](./SECURITY.md).
@@ -171,7 +191,8 @@ docker build -t debitura-mcp . && docker run -p 3000:3000 debitura-mcp
 
 ### E2E tests
 
-Runs every tool against the test environment (creates only tagged `isTest` cases and deletes them):
+Checks the full tool list and runs the account tools against the test environment, all except
+`list_case_files` and `get_account_summary` (creates only tagged `isTest` cases and deletes them):
 
 ```bash
 DEBITURA_API_BASE_URL=https://testcustomer-api.debitura.com npm run dev   # terminal 1
@@ -181,7 +202,7 @@ DEBITURA_TEST_API_KEY=<test key> MCP_URL=http://localhost:3000/mcp npx tsx scrip
 ### Regenerating API types
 
 Types and the HTTP client are generated from the Customer API's OpenAPI spec
-(`openapi/customer-api.json`) via `openapi-typescript` — the curated 16-tool layer on top is
+(`openapi/customer-api.json`) via `openapi-typescript` — the curated tool layer on top is
 hand-written:
 
 ```bash
@@ -200,7 +221,7 @@ assertion in `scripts/e2e.ts` (it asserts the exact registered tool set).
 
 ## About Debitura
 
-Debitura is a global debt collection platform covering 180 countries. Creditors submit overdue
-B2B and B2C claims; vetted local collection partners in the debtor's jurisdiction recover them,
-typically no-cure-no-pay. Learn more at [debitura.com](https://www.debitura.com) · API docs at
+Debitura is a B2B cross-border debt collection platform covering 180 countries. Creditors submit
+unpaid invoices to business customers abroad; vetted local collection partners in the debtor's
+country recover them, on a no-cure-no-pay basis. Learn more at [debitura.com](https://www.debitura.com) · API docs at
 [docs.debitura.com](https://docs.debitura.com).
