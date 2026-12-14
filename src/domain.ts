@@ -245,8 +245,9 @@ export function chatRoleLabel(
 
 /**
  * Creditor-facing task types exposed by GET /tasks and GET /cases/{id}/tasks
- * (Debitura.Web.ExternalApi.Contracts.V1.Tasks). Mirrors the API's
- * `AccessLevel=Creditor` allow-list — keep in lock-step if that list changes.
+ * Rule: both tools accept the Customer API's CreditorTaskTypeCatalog.
+ * Why: callers can filter for every task type the API supports.
+ * Breaks if: the MCP schema rejects a valid API filter before forwarding it.
  */
 export const TASK_TYPE_VALUES = [
   "Generic",
@@ -255,9 +256,16 @@ export const TASK_TYPE_VALUES = [
   "ReviewPartner",
   "ClientInputRequired",
   "SignContract",
+  "CompleteKyc",
+  "FixApiDrafts",
   "MoreInfoNeeded",
   "AssignBankAccount",
   "CaseValidationNeedsInfo",
+  "IncumbentLegalQuotePending",
+  "ReviewQuotes",
+  "ReviewPartnerTransfer",
+  "RespondToComplaint",
+  "PortfolioProjectAction",
 ] as const;
 
 export type TaskTypeValue = (typeof TASK_TYPE_VALUES)[number];

@@ -583,11 +583,10 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
         "Tasks auto-resolve once the underlying condition clears — e.g. replying to a case's chat makes " +
         "its ReplyToChat task disappear on its own. Treat this as a live work queue, not a log: a task " +
         "seen on one call may no longer be open on the next.\n\n" +
-        "Every task carries a solutionUrl — an absolute link a human can open to resolve it in one " +
-        "click, whatever the type. Some types (today: ReplyToChat, ClientInputRequired, MoreInfoNeeded) " +
-        "additionally carry a non-null `action` pointing at the exact API call that resolves them — " +
-        "for those, call send_case_message with the task's caseId instead of sending a human to " +
-        "solutionUrl. Tasks without an action rely on solutionUrl alone.\n\n" +
+        "Every task carries a solutionUrl to the relevant page in the Creditor app. A ReplyToChat " +
+        "task with a non-null action can be resolved with send_case_message using the task's caseId. " +
+        "When action is null, share solutionUrl with the creditor. ClientInputRequired and " +
+        "MoreInfoNeeded are completed in the Creditor app.\n\n" +
         `Task types: ${TASK_TYPE_VALUES.join(", ")}.`,
       inputSchema: {
         ...taskInputFields,
@@ -624,8 +623,8 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
         "List the open tasks (action-items) attached to one specific case — same data as list_tasks, " +
         "scoped to a single case. Use this when you're already working a specific case and want just " +
         "its outstanding tasks.\n\n" +
-        "Note: account-level tasks that aren't tied to any one case (e.g. SignContract, AssignBankAccount " +
-        "— these block the whole account, not one case) never appear here; use list_tasks to see those.\n\n" +
+        "A case-level AssignBankAccount request appears here. Use list_tasks for account-level " +
+        "tasks such as SignContract and account-level AssignBankAccount.\n\n" +
         "See list_tasks for the full task model (auto-resolve, solutionUrl, action).",
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
