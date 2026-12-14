@@ -581,11 +581,11 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
         "you to do before a case (or your account) can proceed: reply to a chat, sign a contract, " +
         "assign a bank account, and so on. Use get_case_tasks instead to scope this to one case.\n\n" +
         "Tasks auto-resolve once the underlying condition clears — e.g. replying to a case's chat makes " +
-        "its ReplyToChat task disappear on its own. Treat this as a live work queue, not a log: a task " +
+        "the ReplyToChat task for that conversation disappear on its own. Treat this as a live work queue: a task " +
         "seen on one call may no longer be open on the next.\n\n" +
-        "Every task carries a solutionUrl to the relevant page in the Creditor app. A ReplyToChat " +
-        "task with a non-null action can be resolved with send_case_message using the task's caseId. " +
-        "When action is null, share solutionUrl with the creditor. ClientInputRequired and " +
+        "Every task carries a solutionUrl. For a ReplyToChat task with a non-null action, call " +
+        "send_case_message with its caseId to reply in the current case conversation. " +
+        "When action is null, share solutionUrl with the creditor, including for earlier case conversations. ClientInputRequired and " +
         "MoreInfoNeeded are completed in the Creditor app.\n\n" +
         `Task types: ${TASK_TYPE_VALUES.join(", ")}.`,
       inputSchema: {
