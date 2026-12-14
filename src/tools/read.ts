@@ -564,7 +564,10 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
       title: "List Tasks",
       description:
         "Lists tasks across the creditor account, including case and account-level tasks. Tasks resolve when the underlying condition clears. " +
-        "Each task has a resolution URL. ReplyToChat, ClientInputRequired and MoreInfoNeeded may also include a structured action. " +
+        "Each task has a category: setup (a person finishes it once in the Creditor app, through its solutionUrl: contracts, payout bank account, KYC) " +
+        "or case (day-to-day work on a case). Each open task lists its actions, the calls that act on it: reply (send_case_message), " +
+        "uploadFile (upload_case_file), complete (complete_task), skip (skip_partner_review) or rate (rate_partner). " +
+        "With no actions, share the task's solutionUrl with the user. " +
         `Task types: ${TASK_TYPE_VALUES.join(", ")}.`,
       inputSchema: {
         ...taskInputFields,
@@ -598,7 +601,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "Get Case Tasks",
       description:
-        "Lists outstanding tasks attached to a specific case, with resolution URLs and any available structured actions. Account-wide tasks are excluded.",
+        "Lists outstanding tasks attached to a specific case, with each task's category, actions and resolution URL. Account-wide tasks are excluded. See list_tasks for the task model.",
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
         ...taskInputFields,
