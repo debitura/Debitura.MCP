@@ -273,6 +273,9 @@ export type TaskTypeValue = (typeof TASK_TYPE_VALUES)[number];
 /** Valid values for the `status` filter on both task endpoints. */
 export const TASK_STATUS_VALUES = ["Open", "Solved"] as const;
 
+/** Valid values for the `category` filter on list_tasks (DEB-9707). */
+export const TASK_CATEGORY_VALUES = ["setup", "case"] as const;
+
 // ---------------------------------------------------------------------------
 // Timestamp normalization (DEB-4702 C)
 // ---------------------------------------------------------------------------

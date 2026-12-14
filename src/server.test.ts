@@ -50,12 +50,15 @@ describe("tools/list securitySchemes", () => {
       "start_case_link",
     ]);
     assert.deepEqual(byScheme.get("oauth2:write")?.sort(), [
+      "complete_task",
       "create_case",
+      "rate_partner",
       "send_case_message",
+      "skip_partner_review",
       "upload_case_file",
     ]);
-    assert.equal(byScheme.get("oauth2:read")?.length, 13);
-    assert.equal(tools.length, 19);
+    assert.equal(byScheme.get("oauth2:read")?.length, 14);
+    assert.equal(tools.length, 23);
   });
 
   it("leaves tools/list as before when off", async () => {

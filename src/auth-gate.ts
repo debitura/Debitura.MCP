@@ -77,8 +77,15 @@ export const DISCOVERY_SENTINEL_KEY = "discovery-no-auth";
 
 // ── OAuth sign-in (DEB-9577) ─────────────────────────────────────────────────
 
-/** The three write tools. Everything else that is not open is a read tool. */
-export const WRITE_TOOL_NAMES = new Set(["create_case", "upload_case_file", "send_case_message"]);
+/** The write tools. Everything else that is not open is a read tool. */
+export const WRITE_TOOL_NAMES = new Set([
+  "create_case",
+  "upload_case_file",
+  "send_case_message",
+  "complete_task",
+  "skip_partner_review",
+  "rate_partner",
+]);
 
 export type Credential =
   { kind: "key"; key: string } | { kind: "oauth"; token: string } | { kind: "none" };

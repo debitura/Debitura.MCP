@@ -266,7 +266,7 @@ export interface paths {
          *     - AmountToRecoverOver12Months - Portion over 12 months overdue
          *     - AmountToRecoverOver24Months - Portion over 24 months overdue
          *     (Both must be provided together if used)
-         *     - AmountToRecoverOver6Months - Portion over 6 months overdue (optional, improves pricing tier accuracy at the 180-day threshold; requires Over12/Over24)
+         *     - AmountToRecoverOver6Months - Portion over 6 months overdue (optional, stored with the case; pricing uses the 12- and 24-month portions; requires Over12/Over24)
          *
          *     **Optional Fields (Claim Lines — recommended for multi-invoice claims):**
          *     Instead of totalling the claim and computing the buckets yourself, send the unpaid invoices:
@@ -988,7 +988,7 @@ export interface paths {
          *     - Maximum file size: 25MB
          *     - Allowed file types: PDF (.pdf), Excel (.xls, .xlsx), CSV (.csv), Text (.TXT), Images (.jpg, .jpeg, .png, .gif)
          *
-         *     The file will be stored securely and associated with the specified case.
+         *     The file will be stored securely and associated with the specified case. When the case is waiting for more information and has a collecting partner, Debitura creates a task for that partner to review the response or reuses the open task. The creditor still completes the information request through its solutionUrl.
          *
          *     Document type (optional, case-insensitive). Omit it when you do not know it; the file is then stored as not specified.
          *     - OriginalInvoice - Invoice or credit note
@@ -1001,6 +1001,7 @@ export interface paths {
          *     - PaymentProof - Proof of payment
          *     - CourtDocument - Court or legal document
          *     - IdentityDocument - Identity document
+         *     - CaseSummary - Case summary
          *     - Miscellaneous - Other
          *
          *     Still accepted for existing integrations: DebtorDocuments, CreditorDocuments, PartnerDocuments.
@@ -1520,9 +1521,11 @@ export interface paths {
          * List tasks for a case
          * @description Returns every open task (action-item) attached to this specific case. Same data as GET /tasks, scoped to one case — use this when you're already working a specific case and want just its outstanding tasks.
          *
-         *     **Note:** account-level tasks that aren't tied to a single case (e.g. SignContract, AssignBankAccount — these block your whole account, not one case) never appear here; call GET /tasks to see those. The same goes for lead-scoped tasks (e.g. SelectQuoteWinner), which are attached to a lead rather than a case.
+         *     **Task scope:** use GET /tasks for account-level tasks such as SignContract, account-level AssignBankAccount, and lead-scoped tasks such as SelectQuoteWinner. An AssignBankAccount request for this case appears here.
          *
          *     **Note:** the quote-review tasks (IncumbentLegalQuotePending, ReviewQuotes) DO appear here — they are attached to the case — but they are decided on the lead behind it, so they normally carry a `leadId` and their solutionUrl points at that lead rather than this case. On the rare row with no lead recorded, `leadId` is null and solutionUrl falls back to this case's page.
+         *
+         *     Each task carries `category` (setup or case) and `actions`, the API calls that act on it — see GET /tasks.
          *
          *     **Filtering:**
          *     - status (default: Open) — Open or Solved
@@ -1933,6 +1936,75 @@ export interface paths {
                 };
             };
         };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/coverage/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estimate coverage for a claim (no API key)
+         * @description **General estimate of whether Debitura can collect a claim, and from what amount. No API key required.**
+         *
+         *     The same estimate as Debitura's public pricing calculator. It does not apply your account's own arrangements and is not a quote: use POST /coverage/check-eligibility with your API key for the partner and power-of-attorney status of a real case.
+         *
+         *     Debtors in Iran, North Korea, Cuba, Russia and Belarus are answered `Unavailable`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    /** @description Required. Debtor country: exact English name or ISO alpha-2/alpha-3 code (e.g. 'DE', 'DEU', 'Germany'). */
+                    country?: string;
+                    /** @description State or region name, or a US two-letter state code. Needed when the country has several jurisdictions. */
+                    stateName?: string;
+                    /** @description Optional jurisdiction id; must agree with stateName when both are given. */
+                    jurisdictionId?: string;
+                    /** @description 'Company' or 'Private'. */
+                    debtorType?: string;
+                    /** @description Optional positive claim amount. Requires currencyCode. */
+                    amount?: string;
+                    /** @description ISO 4217 currency code (e.g. 'EUR', 'USD'). */
+                    currencyCode?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Estimate returned */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateApiDTO"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateApiDTO"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateApiDTO"];
+                    };
+                };
+                /** @description Invalid input */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2552,15 +2624,18 @@ export interface paths {
          *     **What is a task?**
          *     A task is something the platform needs YOU to do before a case can proceed — e.g. reply to a chat message, sign a contract, or assign a bank account for payouts. Tasks auto-resolve when the underlying condition clears (for example, once you reply to the case's chat, the ReplyToChat task disappears on its own) — this is a live work queue, not an append-only log. Poll it, don't assume a task you've seen before is still open.
          *
-         *     **Every task has a solutionUrl** — an absolute link, identical to the one used inside the Creditor app itself, that a human can open to resolve the task in one click, no matter the task type.
+         *     **Every task has a solutionUrl** — an absolute link that opens the relevant page in the Creditor app.
          *
-         *     **Some tasks also have an `action`** — a machine-readable hint pointing at the exact existing API call that resolves the task directly, with no human required. Today that's the chat-driven cluster (ReplyToChat, ClientInputRequired, MoreInfoNeeded) — post a message via POST /cases/{caseId}/chats and the task resolves itself once the case leaves its needs-info state. Tasks without an action are `action: null` — resolve those via solutionUrl.
+         *     **Some tasks also have an `action`** — a machine-readable hint for the API call that resolves the task. A ReplyToChat task for the current conversation can link to POST /cases/{caseId}/chats. Use solutionUrl to reply in an earlier conversation. ClientInputRequired and MoreInfoNeeded return `action: null`. Use solutionUrl to open the request and mark it done in the Creditor app.
          *
          *     **Some tasks also carry a `leadId`** — the lead the task is decided on. The quote-review tasks both mean a quote is waiting on YOUR decision: IncumbentLegalQuotePending — the partner already on the case has sent a legal-offer quote for you to approve or decline; ReviewQuotes — one or more quotes have arrived on the case's lead and you must choose how to proceed. The two never appear together on the same lead. Both are attached to a case, so they return `caseId` AND `leadId`, and their solutionUrl points at the lead rather than the case. The older SelectQuoteWinner task also carries a `leadId`, but is attached to the lead itself — so it has no `caseId` and never appears under GET /cases/{id}/tasks.
+         *
+         *     **Every task has a `category` and `actions`.** `category` is `setup` (a person finishes it once in the Creditor app, through solutionUrl: contracts, payout bank account, KYC, accepting a partner transfer) or `case` (day-to-day work on a case). `actions` lists every API call that acts on the open task, with the IDs filled in: `reply`, `uploadFile`, `complete`, `skip` or `rate`. An action with `needsPerson: true` can only be made by a signed-in person through a connected assistant.
          *
          *     **Filtering:**
          *     - status (default: Open) — Open or Solved
          *     - type (repeatable, e.g. ?type=ReplyToChat&type=SignContract) — restrict to specific task types
+         *     - category — setup or case
          *
          *     **Pagination:**
          *     - Page (default: 1), PageSize (default: 10, max: 100)
@@ -2570,6 +2645,7 @@ export interface paths {
                 query?: {
                     status?: string;
                     type?: string[];
+                    category?: string;
                     Page?: number;
                     PageSize?: number;
                 };
@@ -2590,7 +2666,7 @@ export interface paths {
                         "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskListDto"];
                     };
                 };
-                /** @description Invalid status, type, or pagination parameters */
+                /** @description Invalid status, type, category or pagination parameters */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -2605,6 +2681,328 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one task
+         * @description Returns one task of your account, open or solved, with its `category`, `actions` and solutionUrl. Use it after a `task.created` or `task.solved` webhook to read what the task needs.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Task returned */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                    };
+                };
+                /** @description No task of your account with this ID */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete a task
+         * @description Marks an open case task as done, as the Creditor app's "Mark as done" does. Only three task types can be completed:
+         *
+         *     - **ReplyToChat**: no reply is needed. Nothing is sent to the partner.
+         *     - **ClientInputRequired**: you have done what the partner asked. As in the Creditor app, the partner is not told; the case resumes when the partner resumes it.
+         *     - **MoreInfoNeeded**: you have sent the information. You must first write in the case chat (POST /cases/{caseId}/chats) or upload a file (POST /cases/{caseId}/files); otherwise 422 ClientResponseRequired. The collection partner is then told that you answered.
+         *
+         *     Any other task type returns 422 TaskNotCompletable: use its solutionUrl. Completing a task that is already solved returns it unchanged and sends nothing again, so a retry is safe.
+         *
+         *     **Who:** with an API key, `userEmail` names the team member doing it. Through a connected assistant it is always the person who connected it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"];
+                };
+            };
+            responses: {
+                /** @description Task completed (or already solved) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                    };
+                };
+                /** @description Missing or unknown userEmail */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description No task of your account with this ID */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description TaskNotCompletable or ClientResponseRequired */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip a partner rating
+         * @description Declines an open ReviewPartner task: no rating of the collection partner is given for this case. Any other task type returns 422 TaskNotCompletable. Skipping a request that is already closed returns the task unchanged.
+         *
+         *     **Who:** with an API key, `userEmail` names the team member doing it; they must be an admin or user of your account. Through a connected assistant it is always the person who connected it.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"];
+                };
+            };
+            responses: {
+                /** @description Rating request skipped (or already closed) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                    };
+                };
+                /** @description Missing or unknown userEmail */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description The person may not change rating requests */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No task of your account with this ID */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description TaskNotCompletable */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{taskId}/rate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rate the collection partner
+         * @description Answers an open ReviewPartner task with a rating of the collection partner on a closed case, the same review as in the Creditor app. **Only a signed-in person, through a connected assistant (MCP), may rate**: the answers must be that person's own. An API key gets 422 PersonRequired; it can skip the request instead (POST /tasks/{taskId}/skip).
+         *
+         *     `explanationClarity` (did the partner explain why collection was not possible: Yes, Somewhat or No) is required when the case closed without a successful collection, and not allowed otherwise. Rating a case twice returns the first rating's task unchanged.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    taskId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest"];
+                };
+            };
+            responses: {
+                /** @description Rating saved; the task is solved */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"];
+                    };
+                };
+                /** @description Invalid scores or explanationClarity */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description No task of your account with this ID */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description PersonRequired or TaskNotCompletable */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -2886,6 +3284,9 @@ export interface paths {
          *     - `payment.created` — most recent payment on the case (returns 422 if no payments exist)
          *     - `payment.deleted` — most recently deleted payment on the case (returns 422 if no payments have been deleted)
          *     - `chat.created` — most recent chat message on the case (returns 422 if no chats exist)
+         *     - `case.merged` — the case it was merged into (returns 422 if the case has not been merged)
+         *     - `task.created` — the case's newest open task (returns 422 if the case has no open task)
+         *     - `task.solved` — the case's most recently solved task (returns 422 if the case has no solved task)
          *
          *     **Target subscriptions:**
          *     - If `subscriptionId` is provided, fires only to that subscription. Returns 400 if the subscription is not found, not a test subscription, or not owned by this creditor.
@@ -3235,6 +3636,9 @@ export interface paths {
          *     - `payment.created` - Payment registered on case
          *     - `payment.deleted` - Payment reversed (deleted) on case
          *     - `chat.created` - Chat message created on case
+         *     - `case.merged` - Case merged into another case of yours (payload carries `mergedIntoCaseId`); payments and collection continue on that case
+         *     - `task.created` - A task appeared in your work queue (payload: `taskId`, `type`, `category`, `caseId`); read it with GET /tasks/{taskId}
+         *     - `task.solved` - A task in your work queue was solved, by you, the partner or the system
          *
          *     **Validation Rules:**
          *     - URL must be HTTPS
@@ -4288,6 +4692,16 @@ export interface components {
             validation?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.CaseValidationLeanDto"];
             assignedUser?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.AssignedUserDto"];
             allocationOutstanding?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceAllocationOutstandingDto"];
+            /**
+             * Format: uuid
+             * @description Additive field (never remove/rename existing fields, only add). For a case whose
+             *     Lifecycle is `Merged`, the ID of the case it was merged into — payments and
+             *     collection continue there. Filled on the Customer API's single-case reads (GET /cases/{id},
+             *     /cases/by-creditor-reference/{ref}, /cases/case-reference/{ref}); null for every other case, on
+             *     list responses and on every other API that shares this contract. Announced by the
+             *     `case.merged` webhook.
+             */
+            mergedIntoCaseId?: string | null;
         };
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceListDto": {
             page: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.PageData"];
@@ -4329,7 +4743,7 @@ export interface components {
         /** @description Detailed preview result for a case submission. */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewResultDto": {
             /**
-             * @description Whether a collection partner is available and submit's monetary admission checks pass.
+             * @description Whether a collection partner is available and the case admission checks pass.
              *     If false, check IneligibilityReason for details.
              */
             isEligible?: boolean;
@@ -4341,7 +4755,8 @@ export interface components {
             /**
              * @description Stable machine-readable reason, present whenever IneligibilityReason is
              *     One of: NoGeographicCoverage, AmountBelowMinimum, AmountAboveMaximum,
-             *     DebtorTypeNotCovered, NotCoveredByPartnerRules, ExcludedForClient, EligibilityUndetermined.
+             *     DebtorTypeNotCovered, NotCoveredByPartnerRules, ExcludedForClient, EligibilityUndetermined,
+             *     UnsupportedCountry, CreditorBlocked.
              *
              *     Only NoGeographicCoverage means we have no partner in the jurisdiction. AmountBelowMinimum
              *     means the geography IS covered and only the claim amount fell short. EligibilityUndetermined
@@ -5233,6 +5648,38 @@ export interface components {
             invoiceId?: string;
         };
         /**
+         * @description A rating of the collection partner on a closed case, answering a ReviewPartner task. The answers must come from the
+         *     signed-in person: only a connected assistant (MCP) may send this, never an API key.
+         */
+        "Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest": {
+            /**
+             * Format: int32
+             * @description How satisfied the person is with the result of the case (or, if nothing was collected, how it was handled), 1-5.
+             * @example 4
+             */
+            score: number;
+            /**
+             * Format: int32
+             * @description The partner's communication and professionalism, 1-5.
+             * @example 5
+             */
+            communicationScore: number;
+            /**
+             * Format: int32
+             * @description How likely the person is to recommend the partner, 0-10. Only Debitura sees this answer.
+             * @example 9
+             */
+            recommendationScore: number;
+            /**
+             * @description Did the partner explain why collection was not possible: Yes, Somewhat or No. Required when the case closed without
+             *     a successful collection, and not allowed otherwise.
+             * @example Yes
+             */
+            explanationClarity?: string | null;
+            /** @description Optional free-text feedback. */
+            comment?: string | null;
+        };
+        /**
          * @description A machine-readable hint pointing at the existing API call that resolves a task, e.g.
          *     `{ "method": "POST", "path": "/cases/{caseId}/chats" }` for a chat-driven task.
          *
@@ -5247,14 +5694,35 @@ export interface components {
              *     Relative to the API's base URL.
              */
             path?: string | null;
+            /** @description What the call does: `reply`, `uploadFile`, `complete`, `skip` or `rate`. */
+            kind?: string | null;
+            /**
+             * @description True when only a signed-in person, through a connected assistant (MCP), may make the call. A plain API key
+             *     gets `422 PersonRequired`.
+             */
+            needsPerson?: boolean;
+            /** @description True when the person must see and explicitly confirm terms before the call is made. */
+            needsConfirmation?: boolean;
+        };
+        /**
+         * @description Who completes or skips a task. Through a connected assistant (MCP) the person is always the user who connected it,
+         *     and the field may be left out. With an API key it is required.
+         */
+        "Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest": {
+            /**
+             * Format: email
+             * @description Email address of the team member doing this. Must be an active member of your team (GET /users).
+             *     Required with an API key; through a connected assistant it defaults to the connected user.
+             * @example john.doe@example.com
+             */
+            userEmail?: string | null;
         };
         /**
          * @description A creditor-facing action item ("task") — something the platform needs the client to do
          *     before a case can proceed (e.g. reply to a chat, sign a contract, assign a bank account).
          *
          *     Every task carries a SolutionUrl — an absolute link identical to the one used
-         *     inside the Creditor app — so a human can resolve any task in one click, even task types that
-         *     are not yet directly API-actionable. Tasks that ARE directly API-actionable additionally carry
+         *     inside the Creditor app — where a human can take the required action. API-actionable tasks also carry
          *     a non-null Action pointing at the exact API call that resolves them.
          */
         "Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto": {
@@ -5279,7 +5747,7 @@ export interface components {
             /**
              * Format: uuid
              * @description The case (collection case / invoice) this task belongs to, when applicable.
-             *     Null for account-level tasks not tied to a single case (e.g. SignContract, AssignBankAccount).
+             *     A case-level AssignBankAccount request has a case ID. Account-level tasks have a null case ID.
              */
             caseId?: string | null;
             /** @description Your reference for CaseId, if any. */
@@ -5315,6 +5783,16 @@ export interface components {
              */
             solutionUrl?: string | null;
             action?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionDto"];
+            /**
+             * @description `"setup"` for work a person does once in the Creditor app (contracts, payout bank account, KYC, accepting a
+             *                 partner transfer, account-level tasks that close themselves); `"case"` for day-to-day work on a case.
+             */
+            category?: string | null;
+            /**
+             * @description Every API call that can act on this open task, with the real IDs filled in. Empty when no API call applies
+             *     (use SolutionUrl) and on solved tasks.
+             */
+            actions?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionDto"][] | null;
         };
         /** @description Paged list of tasks, returned by `GET /tasks`. */
         "Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskListDto": {
@@ -5377,7 +5855,7 @@ export interface components {
         };
         /** @description Response for case eligibility check - returns exact partner + PoA status. */
         "Debitura.Web.ExternalCustomerAPI.Models.Coverages.CaseEligibilityResponseApiDTO": {
-            /** @description Whether a collection partner is available for this case */
+            /** @description Whether this case clears the admission checks and has a collection partner. */
             isEligible?: boolean;
             jurisdiction?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Coverages.JurisdictionInfoApiDTO"];
             partner?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Coverages.PartnerInfoApiDTO"];
@@ -5390,7 +5868,7 @@ export interface components {
             /**
              * @description Stable machine-readable reason, present whenever ErrorMessage is.
              *     One of: NoGeographicCoverage, AmountBelowMinimum, AmountAboveMaximum, DebtorTypeNotCovered,
-             *     NotCoveredByPartnerRules, ExcludedForClient, EligibilityUndetermined.
+             *     NotCoveredByPartnerRules, ExcludedForClient, EligibilityUndetermined, UnsupportedCountry, CreditorBlocked.
              *
              *     Only NoGeographicCoverage means we have no partner in the jurisdiction. AmountBelowMinimum
              *     means the geography IS covered and only the claim amount fell short. EligibilityUndetermined
@@ -5435,6 +5913,71 @@ export interface components {
             solutionUrl?: string | null;
         };
         /**
+         * @description General coverage estimate for a claim, answered without an API key. The same estimate as Debitura's public
+         *     pricing calculator: no account, partner or creditor-specific routing is applied.
+         */
+        "Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateApiDTO": {
+            /** @description Always true: a general estimate, not an approval, a quote or the routing of a real case. */
+            readonly isEstimate?: boolean;
+            /** @description What the estimate does and does not take into account. */
+            readonly notice?: string | null;
+            claimEligibility?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateClaimApiDTO"];
+        };
+        /** @description The coverage estimate for one claim. */
+        "Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateClaimApiDTO": {
+            /**
+             * @description One of: Available (the estimate below applies), NeedsInput (see MissingInputs),
+             *     Unavailable (Debitura does not take claims against debtors in this country), Undetermined (a temporary
+             *     failure on our side; retry later — not a statement about coverage).
+             */
+            status?: string | null;
+            /** @description Inputs still needed for a full answer: stateName, debtorType, currencyCode or amount. */
+            missingInputs?: string[] | null;
+            /**
+             * Format: int32
+             * @description Jurisdiction the estimate applies to, when it could be determined.
+             */
+            jurisdictionId?: number | null;
+            /** @description Company or Private, as supplied. */
+            debtorType?: string | null;
+            /** @description ISO 4217 code the amounts below are expressed in. */
+            currencyCode?: string | null;
+            /**
+             * Format: double
+             * @description The smallest claim the marketplace takes for this jurisdiction and debtor type, in CurrencyCode.
+             *     A statement about the market, independent of the claim amount. Null when it cannot be determined.
+             */
+            marketMinimumAmount?: number | null;
+            /**
+             * Format: double
+             * @description The minimum this claim would have to reach to be admitted, in CurrencyCode. Null when no extra floor applies.
+             */
+            admissionMinimumAmount?: number | null;
+            /** @description Which floor AdmissionMinimumAmount comes from. One of: None, UnitedStates, NoExclusiveMatch, PartnerMinimum, PlatformMinimum. */
+            admissionFloor?: string | null;
+            /** @description True when the admission floors were evaluated for this answer. */
+            admissionFloorsEnforced?: boolean | null;
+            /** @description True when at least one collection partner's own rules accept this claim. */
+            hasExclusiveMatch?: boolean | null;
+            /** @description True when the amount meets the applicable admission minimum. */
+            meetsAdmissionMinimum?: boolean | null;
+            /**
+             * @description Why no collection partner's own rules accept the claim. One of: NoGeographicCoverage, AmountBelowMinimum,
+             *     AmountAboveMaximum, DebtorTypeNotCovered, NotCoveredByPartnerRules, EligibilityUndetermined.
+             */
+            ineligibilityReasonCode?: string | null;
+            /**
+             * Format: double
+             * @description Minimum claim for United States debtors, in USD. Only present for the United States.
+             */
+            usMinimumAmountUsd?: number | null;
+            /**
+             * Format: double
+             * @description Minimum claim in USD when no collection partner's own rules accept the claim.
+             */
+            noExclusiveMatchMinimumAmountUsd?: number;
+        };
+        /**
          * @description Coverage information for a single jurisdiction.
          *     BREAKING CHANGE: Partners is now an array - may contain multiple partners with different conditions.
          */
@@ -5447,6 +5990,8 @@ export interface components {
             countryId?: number;
             countryAlpha2?: string | null;
             usStateAlpha2?: string | null;
+            /** @description Admission refusal for this creditor and row. UnsupportedCountry or CreditorBlocked. */
+            ineligibilityReasonCode?: string | null;
             /**
              * @description Collection partners available for this jurisdiction.
              *     May be empty if no partners are assigned.
