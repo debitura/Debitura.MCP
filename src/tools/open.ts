@@ -97,7 +97,7 @@ export function coverageFees(
     typeof rate !== "number" ||
     !(rate > 0 && rate <= 100)
   )
-    return FEE_LINE;
+    return "No standard fee estimate is available for this claim. The exact fee is shown before you submit.";
 
   const age =
     input.daysOverdue === undefined
