@@ -232,6 +232,9 @@ export function registerOpenTools(server: McpServer, context: { client: string }
       inputSchema: {
         country: COUNTRY_INPUT,
         debtorType: DEBTOR_TYPE_INPUT,
+        // Rule: match Core’s optional whole-day age, capped at 36500 days (100 years).
+        // Why: only an omitted age requests the base fee.
+        // Breaks if: rounding or coercing invalid input silently changes the surcharge.
         daysOverdue: z
           .number()
           .int()
