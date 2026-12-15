@@ -566,7 +566,8 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
         "Lists tasks across the creditor account, including case and account-level tasks. Tasks resolve when the underlying condition clears. " +
         "Each task has a category: setup (a person finishes it once in the Creditor app, through its solutionUrl: contracts, payout bank account, KYC) " +
         "or case (day-to-day work on a case). Each open task lists its actions, the calls that act on it: reply (send_case_message), " +
-        "uploadFile (upload_case_file), complete (complete_task), skip (skip_partner_review) or rate (rate_partner). " +
+        "uploadFile (upload_case_file), complete (complete_task), skip (skip_partner_review), rate (rate_partner), " +
+        "or answerValidationRequest (get_case_validation, then answer_validation_request after confirmation). " +
         "With no actions, share the task's solutionUrl with the user. " +
         `Task types: ${TASK_TYPE_VALUES.join(", ")}.`,
       inputSchema: {
