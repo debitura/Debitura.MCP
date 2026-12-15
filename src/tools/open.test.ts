@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildSignupUrl } from "./open.js";
+import { buildSignupUrl, coverageFees } from "./open.js";
 
 // RISK (DEB-9129): a renamed claim_*/utm_* parameter silently stops MCP sign-ups
 // from being prefilled (DEB-8074) or counted.
@@ -26,4 +26,16 @@ describe("start-case sign-up link", () => {
       utm_campaign: "start_case",
     });
   });
+});
+
+it("quotes only Core's standard fee and never applies it to a custom claim", () => {
+  const estimate = { status: "Available", standardFeePercentage: 13.25 };
+  const input = { amount: 1000, daysOverdue: 366 };
+  assert.match(coverageFees(estimate, input), /13\.25%/);
+  for (const custom of [{ disputed: true }, { claimType: "Other" }]) {
+    assert.equal(
+      coverageFees(estimate, { ...input, ...custom }),
+      "This claim needs a custom quote.",
+    );
+  }
 });
