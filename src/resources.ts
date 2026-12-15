@@ -141,6 +141,7 @@ Each open task lists its \`actions\`, the calls that act on it:
 | skip | skip_partner_review | ReviewPartner |
 | rate | rate_partner | ReviewPartner; only when signed in, with the user's own answers |
 | answerValidationRequest | get_case_validation, then answer_validation_request | An active validation request. Show the exact answer and get the user's confirmation before submitting. |
+| decideQuote | list_case_quotes, then decide_quote | IncumbentLegalQuotePending, ReviewQuotes. Show the terms and the consequence and get the user's yes; only a signed-in company admin can accept. |
 
 A task with no actions is finished through its \`solutionUrl\`. Tell the user before you complete or skip anything.
 For MoreInfoNeeded, send the information first, then complete it: the partner is then told the client answered.
