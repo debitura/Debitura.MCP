@@ -4,7 +4,9 @@ import { z } from "zod";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildServer } from "./server.js";
-import { apiKeyAuth } from "./client.js";
+import { apiKeyAuth, type CustomerApiClient } from "./client.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerWriteTools } from "./tools/write.js";
 
 // DEB-9577 — RULE (external contract): with OAuth sign-in on, every tool in the raw
 // tools/list result carries `securitySchemes` at the top level and in `_meta`
@@ -50,6 +52,7 @@ describe("tools/list securitySchemes", () => {
       "start_case_link",
     ]);
     assert.deepEqual(byScheme.get("oauth2:write")?.sort(), [
+      "answer_validation_request",
       "complete_task",
       "create_case",
       "rate_partner",
@@ -57,8 +60,8 @@ describe("tools/list securitySchemes", () => {
       "skip_partner_review",
       "upload_case_file",
     ]);
-    assert.equal(byScheme.get("oauth2:read")?.length, 14);
-    assert.equal(tools.length, 23);
+    assert.equal(byScheme.get("oauth2:read")?.length, 15);
+    assert.equal(tools.length, 25);
   });
 
   it("leaves tools/list as before when off", async () => {
@@ -70,4 +73,50 @@ describe("tools/list securitySchemes", () => {
         .every((t) => t._meta?.securitySchemes?.[0]?.type === "noauth"),
     );
   });
+});
+
+// RULE (customer write): only the reviewed draft and credential can use the write key.
+it("binds a validation review to its payload and connection, and reuses the submit key", async () => {
+  const keys: string[] = [];
+  const api = {
+    POST: async (_route: string, input: { params: { header: { "Idempotency-Key": string } } }) => {
+      keys.push(input.params.header["Idempotency-Key"]);
+      return { data: { responseId: "synthetic-response", replayed: keys.length > 1 } };
+    },
+  } as unknown as CustomerApiClient;
+  const draft = {
+    caseId: "7b976753-d5ef-49e3-8ae6-c27d2fe98672",
+    expectedRunId: "b3ce395b-a848-4c36-b19b-e67d29b7a9cf",
+    userEmail: "fixture@example.invalid",
+    explanations: [{ resolutionArea: "DescribeClaim", body: "Synthetic answer" }],
+  };
+
+  async function call(apiKey: string, args: Record<string, unknown>) {
+    const server = new McpServer({ name: "test", version: "1.0.0" });
+    registerWriteTools(server, api, apiKeyAuth(apiKey));
+    const client = new Client({ name: "test", version: "1.0.0" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    await client.connect(b);
+    try {
+      return await client.callTool({ name: "answer_validation_request", arguments: args });
+    } finally {
+      await Promise.allSettled([client.close(), server.close()]);
+    }
+  }
+
+  const review = await call("first", draft);
+  const reviewKey = JSON.parse((review.content as Array<{ text: string }>)[0]!.text)
+    .reviewKey as string;
+  const confirmed = { ...draft, reviewKey, confirmed: true };
+  assert.equal((await call("second", confirmed)).isError, true);
+  assert.equal(
+    (await call("first", { ...confirmed, userEmail: "another@example.invalid" })).isError,
+    true,
+  );
+  assert.equal(keys.length, 0);
+  assert.ok(!(await call("first", confirmed)).isError);
+  assert.ok(!(await call("first", confirmed)).isError);
+  assert.equal(keys.length, 2);
+  assert.equal(keys[0], keys[1]);
 });

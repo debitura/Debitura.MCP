@@ -1450,11 +1450,7 @@ export interface paths {
         };
         /**
          * Get full validation detail for a case
-         * @description Returns the full creditor-facing validation status for a case, including the resolution area and description for each outstanding item.
-         *
-         *     **When to call:** Check `validation.needsInfo` on `GET /cases/{id}`. If `true`, call this endpoint to retrieve the item-level breakdown of what the creditor must supply.
-         *
-         *     **Safety:** Only creditor-facing resolution areas are returned. Internal areas (InternalReview, AdminReview) and sensitive fields (Rationale, Confidence) are never exposed.
+         * @description Returns creditor-facing status and, when there is an actionable request, the run ID, portal URL and current unanswered question.
          */
         get: {
             parameters: {
@@ -1467,18 +1463,18 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Full validation status returned */
+                /** @description Validation status */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
                     content: {
-                        "text/plain": components["schemas"]["Debitura.Domain.Services.CaseValidation.CaseValidationStatusDto"];
-                        "application/json": components["schemas"]["Debitura.Domain.Services.CaseValidation.CaseValidationStatusDto"];
-                        "text/json": components["schemas"]["Debitura.Domain.Services.CaseValidation.CaseValidationStatusDto"];
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto"];
                     };
                 };
-                /** @description ID missing, empty, or not a collection case */
+                /** @description Invalid case ID or case type */
                 400: {
                     headers: {
                         [name: string]: unknown;
@@ -1489,7 +1485,18 @@ export interface paths {
                         "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
                     };
                 };
-                /** @description Case not found or does not belong to your account */
+                /** @description Actor does not have access */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Case not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -1504,6 +1511,113 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/{id}/validation/responses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a case validation request
+         * @description Submit a complete answer to the current validation run. Repeat the same answer and Idempotency-Key to recover the receipt. Changes to price or partner and evidence files require the portal.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    "Idempotency-Key": string;
+                };
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest"];
+                };
+            };
+            responses: {
+                /** @description Accepted response or replay */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt"];
+                    };
+                };
+                /** @description Invalid answer, or a validation problem for a malformed request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Actor does not have access */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Case not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Run, submission or idempotency conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description PriceChangeConfirmationRequired or ValidationEvidenceRequiresPortal */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -6172,6 +6286,62 @@ export interface components {
             instance?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto": {
+            needsInfo?: boolean;
+            /** Format: date-time */
+            creditorRespondedAt?: string | null;
+            items?: components["schemas"]["Debitura.Domain.Services.CaseValidation.CaseValidationItemDto"][] | null;
+            responseRequest?: {
+                /** Format: uuid */
+                expectedRunId: string;
+                solutionUrl: string;
+                adminRequest?: {
+                    /** Format: uuid */
+                    id: string;
+                    body: string;
+                } | null;
+            } | null;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequestDetail": {
+            /** Format: uuid */
+            expectedRunId?: string;
+            solutionUrl?: string | null;
+            adminRequest?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseQuestion"];
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseQuestion": {
+            /** Format: uuid */
+            id?: string;
+            body?: string | null;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest": {
+            /** Format: uuid */
+            expectedRunId: string;
+            userEmail?: string | null;
+            edits?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationEditInput"][] | null;
+            explanations?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationExplanationInput"][] | null;
+            adminRequestReplies?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationAdminReplyInput"][] | null;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationEditInput": {
+            resolutionArea: string;
+            field: string;
+            value: string;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationExplanationInput": {
+            resolutionArea: string;
+            body: string;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationAdminReplyInput": {
+            /** Format: uuid */
+            adminRequestId: string;
+            body: string;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt": {
+            /** Format: uuid */
+            responseId: string;
+            /** Format: uuid */
+            runId: string;
+            replayed: boolean;
         };
     };
     responses: never;

@@ -1831,7 +1831,7 @@
           "Cases"
         ],
         "summary": "Get full validation detail for a case",
-        "description": "Returns the full creditor-facing validation status for a case, including the resolution area and description for each outstanding item.\n\n**When to call:** Check `validation.needsInfo` on `GET /cases/{id}`. If `true`, call this endpoint to retrieve the item-level breakdown of what the creditor must supply.\n\n**Safety:** Only creditor-facing resolution areas are returned. Internal areas (InternalReview, AdminReview) and sensitive fields (Rationale, Confidence) are never exposed.",
+        "description": "Returns creditor-facing status and, when there is an actionable request, the run ID, portal URL and current unanswered question.",
         "parameters": [
           {
             "name": "id",
@@ -1845,27 +1845,47 @@
         ],
         "responses": {
           "200": {
-            "description": "Full validation status returned",
+            "description": "Validation status",
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/Debitura.Domain.Services.CaseValidation.CaseValidationStatusDto"
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Debitura.Domain.Services.CaseValidation.CaseValidationStatusDto"
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Debitura.Domain.Services.CaseValidation.CaseValidationStatusDto"
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto"
                 }
               }
             }
           },
           "400": {
-            "description": "ID missing, empty, or not a collection case",
+            "description": "Invalid case ID or case type",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Actor does not have access",
             "content": {
               "text/plain": {
                 "schema": {
@@ -1885,7 +1905,181 @@
             }
           },
           "404": {
-            "description": "Case not found or does not belong to your account",
+            "description": "Case not found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cases/{id}/validation/responses": {
+      "post": {
+        "tags": [
+          "Cases"
+        ],
+        "summary": "Answer a case validation request",
+        "description": "Submit a complete answer to the current validation run. Repeat the same answer and Idempotency-Key to recover the receipt. Changes to price or partner and evidence files require the portal.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted response or replay",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid answer, or a validation problem for a malformed request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Actor does not have access",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Case not found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Run, submission or idempotency conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PriceChangeConfirmationRequired or ValidationEvidenceRequiresPortal",
             "content": {
               "text/plain": {
                 "schema": {
@@ -5978,7 +6172,7 @@
             "description": "Payment amount (required when To is \"Closed:Paid\").\nMust be a positive value in the case currency.",
             "format": "double",
             "nullable": true,
-            "example": 1500.0
+            "example": 1500
           }
         },
         "additionalProperties": false,
@@ -8160,6 +8354,215 @@
           }
         },
         "additionalProperties": {}
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto": {
+        "type": "object",
+        "properties": {
+          "needsInfo": {
+            "type": "boolean"
+          },
+          "creditorRespondedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Domain.Services.CaseValidation.CaseValidationItemDto"
+            },
+            "nullable": true
+          },
+          "responseRequest": {
+            "required": [
+              "expectedRunId",
+              "solutionUrl"
+            ],
+            "type": "object",
+            "properties": {
+              "expectedRunId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "solutionUrl": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "adminRequest": {
+                "required": [
+                  "body",
+                  "id"
+                ],
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "body": {
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false,
+                "nullable": true
+              }
+            },
+            "additionalProperties": false,
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequestDetail": {
+        "type": "object",
+        "properties": {
+          "expectedRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "solutionUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "adminRequest": {
+            "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseQuestion"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseQuestion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest": {
+        "required": [
+          "expectedRunId"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "edits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationEditInput"
+            },
+            "nullable": true
+          },
+          "explanations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationExplanationInput"
+            },
+            "nullable": true
+          },
+          "adminRequestReplies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationAdminReplyInput"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationEditInput": {
+        "required": [
+          "field",
+          "resolutionArea",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "resolutionArea": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "field": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "value": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationExplanationInput": {
+        "required": [
+          "body",
+          "resolutionArea"
+        ],
+        "type": "object",
+        "properties": {
+          "resolutionArea": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "body": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationAdminReplyInput": {
+        "required": [
+          "adminRequestId",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "adminRequestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "body": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt": {
+        "required": [
+          "replayed",
+          "responseId",
+          "runId"
+        ],
+        "type": "object",
+        "properties": {
+          "responseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replayed": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
