@@ -90,6 +90,7 @@ export const WRITE_TOOL_NAMES = new Set([
   "complete_task",
   "skip_partner_review",
   "rate_partner",
+  "decide_quote",
 ]);
 
 export type Credential =
