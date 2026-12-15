@@ -11,7 +11,7 @@ import { jsonResult } from "./results.js";
  *
  * Every sentence below comes from the messaging framework's claims register
  * (Debitura.Wiki internal/commercial/messaging-framework.md, sections 2 and 6).
- * Change wording there first; no fee figures, no recovery percentages.
+ * Change wording there first; one standard estimate from Core, never a fee grid or recovery percentages.
  */
 
 const OPEN_ANNOTATIONS = {
@@ -73,7 +73,37 @@ interface EstimateBody {
     marketMinimumAmount?: number | null;
     admissionMinimumAmount?: number | null;
     meetsAdmissionMinimum?: boolean | null;
+    hasExclusiveMatch?: boolean | null;
+    standardFeePercentage?: number | null;
   };
+}
+
+// Rule: show only Core's standard estimate for an undisputed invoice or loan.
+// Why: disputed, other and wider-network claims require a custom quote.
+// Breaks if: the tool computes a rate, quotes an ineligible claim or hides the unknown age.
+export function coverageFees(
+  estimate: NonNullable<EstimateBody["claimEligibility"]>,
+  input: { amount?: number; daysOverdue?: number; disputed?: boolean; claimType?: string },
+): string {
+  if (input.disputed || input.claimType === "Other") return "This claim needs a custom quote.";
+  if (input.amount === undefined) return FEE_LINE;
+  if (estimate.meetsAdmissionMinimum === false)
+    return "No fee estimate. This claim is below the minimum.";
+  if (estimate.hasExclusiveMatch === false) return "This claim needs a custom quote.";
+
+  const rate = estimate.standardFeePercentage;
+  if (
+    (estimate.status !== "Available" && estimate.status !== "NeedsInput") ||
+    typeof rate !== "number" ||
+    !(rate > 0 && rate <= 100)
+  )
+    return "No standard fee estimate is available for this claim. The exact fee is shown before you submit.";
+
+  const age =
+    input.daysOverdue === undefined
+      ? " This is the base rate. Older claims can cost more. Tell us how many days overdue the claim is to include any age surcharge."
+      : "";
+  return `Estimated standard success fee for a new client if eligible: ${rate}%.${age} The exact fee is shown before you submit.`;
 }
 
 type Estimate =
@@ -196,12 +226,30 @@ export function registerOpenTools(server: McpServer, context: { client: string }
       title: "Check Coverage (no sign-in)",
       description:
         "Check whether Debitura can collect from a debtor in a given country, and from what claim amount. " +
-        "Works without an API key. Returns the coverage status, the minimum claim amount, the general fee " +
-        "range and a link to the pricing calculator. It is an estimate, not a quote. " +
+        "Works without an API key. Returns the coverage status, the minimum claim amount, an estimated standard success fee for a new client or a fee " +
+        "range without an amount, and a link to the pricing calculator. It is an estimate, not a quote. " +
         "For the United States give the state. Give an amount together with its currency.",
       inputSchema: {
         country: COUNTRY_INPUT,
         debtorType: DEBTOR_TYPE_INPUT,
+        // Rule: match Core’s optional whole-day age, capped at 36500 days (100 years).
+        // Why: only an omitted age requests the base fee.
+        // Breaks if: rounding or coercing invalid input silently changes the surcharge.
+        daysOverdue: z
+          .number()
+          .int()
+          .min(0)
+          .max(36500)
+          .optional()
+          .describe("Whole days past due. Omit for the base rate."),
+        disputed: z
+          .boolean()
+          .optional()
+          .describe("Whether the debtor disputes the claim. Defaults to false."),
+        claimType: z
+          .enum(["UnpaidInvoice", "LoanRepayment", "Other"])
+          .optional()
+          .describe("Use Other for claims outside unpaid invoices and loan repayments."),
         amount: z
           .number()
           .positive()
@@ -222,7 +270,8 @@ export function registerOpenTools(server: McpServer, context: { client: string }
       annotations: { title: "Check Coverage (no sign-in)", ...OPEN_ANNOTATIONS },
       _meta: NO_AUTH_META,
     },
-    async ({ country, debtorType, amount, currency, stateName }) => {
+    async (input) => {
+      const { country, debtorType, amount, currency, stateName, daysOverdue } = input;
       const resolved = resolveCountry(country);
       if (!resolved) return unresolvedCountry(country);
       const estimate = await fetchEstimate({
@@ -230,6 +279,7 @@ export function registerOpenTools(server: McpServer, context: { client: string }
         debtorType,
         amount: amount === undefined ? undefined : String(amount),
         currencyCode: currency?.toUpperCase(),
+        daysOverdue: daysOverdue?.toString(),
         stateName,
       });
       if (estimate.kind === "failed") return errorResult(UPSTREAM_FAILED);
@@ -255,7 +305,7 @@ export function registerOpenTools(server: McpServer, context: { client: string }
         currency: e.currencyCode ?? undefined,
         minimumClaimAmount: minimum ?? undefined,
         meetsMinimum: e.meetsAdmissionMinimum ?? undefined,
-        fees: FEE_LINE,
+        fees: coverageFees(e, input),
         pricingCalculator: PRICING_CALCULATOR,
         consumerClaims: debtorType === "Private" ? CONSUMER_LINE : undefined,
         notice: estimate.body.notice,
