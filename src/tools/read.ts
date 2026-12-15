@@ -7,6 +7,7 @@ import {
   LIFECYCLE_VALUES,
   TASK_TYPE_VALUES,
   TASK_STATUS_VALUES,
+  TASK_CATEGORY_VALUES,
   chatRoleLabel,
   toUtcIso,
   sasExpiry,
@@ -442,8 +443,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     "list_team_members",
     {
       title: "List Team Members",
-      description:
-        "Lists the creditor account’s team members and their IDs and email addresses.",
+      description: "Lists the creditor account’s team members and their IDs and email addresses.",
       inputSchema: {
         page: z.number().int().min(1).optional().describe("Page number (default 1)"),
         pageSize: z.number().int().min(1).max(100).optional().describe("Results per page"),
@@ -564,10 +564,19 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
       title: "List Tasks",
       description:
         "Lists tasks across the creditor account, including case and account-level tasks. Tasks resolve when the underlying condition clears. " +
-        "Each task has a resolution URL. ReplyToChat, ClientInputRequired and MoreInfoNeeded may also include a structured action. " +
+        "Each task has a category: setup (a person finishes it once in the Creditor app, through its solutionUrl: contracts, payout bank account, KYC) " +
+        "or case (day-to-day work on a case). Each open task lists its actions, the calls that act on it: reply (send_case_message), " +
+        "uploadFile (upload_case_file), complete (complete_task), skip (skip_partner_review) or rate (rate_partner). " +
+        "With no actions, share the task's solutionUrl with the user. " +
         `Task types: ${TASK_TYPE_VALUES.join(", ")}.`,
       inputSchema: {
         ...taskInputFields,
+        category: z
+          .enum(TASK_CATEGORY_VALUES)
+          .optional()
+          .describe(
+            '"setup" (work a person finishes in the Creditor app) or "case" (day-to-day case work).',
+          ),
         page: z
           .number()
           .int()
@@ -584,9 +593,9 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
       },
       annotations: { title: "List Tasks", ...READ_ANNOTATIONS },
     },
-    async ({ status, type, page, pageSize }) => {
+    async ({ status, type, category, page, pageSize }) => {
       const { data, error, response } = await api.GET("/tasks", {
-        params: { query: { status, type, Page: page, PageSize: pageSize } },
+        params: { query: { status, type, category, Page: page, PageSize: pageSize } },
       });
       if (!data) return apiErrorResult(response.status, error);
       return jsonResult(normalizeTimestamps(data));
@@ -598,7 +607,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "Get Case Tasks",
       description:
-        "Lists outstanding tasks attached to a specific case, with resolution URLs and any available structured actions. Account-wide tasks are excluded.",
+        "Lists outstanding tasks attached to a specific case, with each task's category, actions and resolution URL. Account-wide tasks are excluded. See list_tasks for the task model.",
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
         ...taskInputFields,
@@ -608,6 +617,27 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     async ({ caseId, status, type }) => {
       const { data, error, response } = await api.GET("/cases/{id}/tasks", {
         params: { path: { id: caseId }, query: { status, type } },
+      });
+      if (!data) return apiErrorResult(response.status, error);
+      return jsonResult(normalizeTimestamps(data));
+    },
+  );
+
+  server.registerTool(
+    "get_task",
+    {
+      title: "Get Task",
+      description:
+        "Reads one task, open or solved, with its category, its actions (the calls that act on it) and its resolution URL. " +
+        "Use it to check a task before acting on it.",
+      inputSchema: {
+        taskId: z.string().uuid().describe("Task ID (GUID) from list_tasks or get_case_tasks"),
+      },
+      annotations: { title: "Get Task", ...READ_ANNOTATIONS },
+    },
+    async ({ taskId }) => {
+      const { data, error, response } = await api.GET("/tasks/{taskId}", {
+        params: { path: { taskId } },
       });
       if (!data) return apiErrorResult(response.status, error);
       return jsonResult(normalizeTimestamps(data));

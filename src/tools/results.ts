@@ -81,6 +81,12 @@ const BUSINESS_ERROR_HINTS: Record<string, string> = {
     "This currency is not currently supported. Use `preview_case` to check eligibility for the country/currency before retrying.",
   NoPartnerAvailable:
     "No collection partner is currently available for this case. Use `preview_case` to confirm eligibility before retrying.",
+  TaskNotCompletable:
+    "This task cannot be done through the API. Use `get_task` to read its solutionUrl and share that link with the user.",
+  ClientResponseRequired:
+    "Send the requested information first with `send_case_message` or `upload_case_file`, then call `complete_task` again.",
+  PersonRequired:
+    "Only a person signed in to Debitura through this connection can do this. The user can do it in the Creditor app (the task's solutionUrl); a partner review can instead be skipped with `skip_partner_review`.",
 };
 
 /**

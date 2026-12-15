@@ -270,7 +270,7 @@
           "Cases"
         ],
         "summary": "Preview case eligibility and requirements",
-        "description": "Preview what would happen if you submitted a case, without actually creating it.\n\n**What This Endpoint Returns:**\n- IsEligible - Whether the case can be submitted (partner available)\n- PartnerAssignment - Which collection partner would handle the case\n- RequiredActions - What contracts/documents need to be signed before submission\n  - Standard Debt Collection Agreement (SDCA)\n  - Power of Attorney (PoA) for the assigned partner\n- PricingPreview - Estimated success fee with age-based surcharges\n- Jurisdiction - Geographic details\n\n**Use This To:**\n1. Check if a jurisdiction is supported before submitting\n2. Determine which documents need signing before case creation\n3. Get signing URLs to guide users through required actions\n4. Estimate pricing including age surcharges\n\n**Required Fields:**\n- AmountToRecover - Total principal amount\n- CurrencyCode - ISO 4217 currency code (e.g., 'DKK', 'EUR', 'USD')\n- Debtor.Type - 'Company' or 'Private'\n- Debtor.CountryAlpha2 - ISO 3166-1 alpha-2 country code\n- Debtor.StateAlpha2 - Required for US cases only (e.g., 'CA', 'NY')\n\n**Optional Fields (Multi-Invoice Age Pricing):**\n- AmountToRecoverOver12Months - Portion over 12 months overdue\n- AmountToRecoverOver24Months - Portion over 24 months overdue\n(Both must be provided together if used)\n- AmountToRecoverOver6Months - Portion over 6 months overdue (optional, improves pricing tier accuracy at the 180-day threshold; requires Over12/Over24)\n\n**Optional Fields (Claim Lines — recommended for multi-invoice claims):**\nInstead of totalling the claim and computing the buckets yourself, send the unpaid invoices:\n\n```\n\"claimLines\": [\n  { \"dueDate\": \"2024-01-15\", \"amount\": 423.42, \"reference\": \"INV-1001\" },\n  { \"dueDate\": \"2025-05-02\", \"amount\": 700.87, \"reference\": \"INV-1042\" }\n]\n```\n\n- `amount` is the **outstanding balance** on that invoice, already net of payments and credit notes.\n- We derive `amountToRecover` and all three age buckets from the lines and price on them, so send\n  `claimLines` **instead of** `amountToRecover`, the `amountToRecoverOver6/12/24Months` fields, and\n  `dueDate`. Combining any of those with `claimLines` is a 400.\n- Use `claimLines` whenever the debtor has already part-paid: it is the only way to express an honest\n  age profile on a part-paid claim.\n- Maximum 1000 lines. Per-line errors are returned keyed by index, e.g. `ClaimLines[2].DueDate`.\n- The same ledger produces the same quote here and on POST /cases.\n\n**Solution URLs Are Context-Aware:**\n- Bearer token (referral partner) → referral onboarding URLs\n- XApiKey (creditor) → standard creditor app URLs\n\n**Important Notes:**\n- This endpoint does NOT create a case - it only previews what would happen\n- A matched preview applies the same monetary admission rules as POST /cases; create revalidates all rules\n- Monetary refusals return AmountBelowMinimum and admissionMinimum (rule, USD amount, request-currency amount and currency code)\n- amountCheckUnavailable means monetary eligibility is provisional because a required conversion was unavailable\n- Unmatched cases remain ineligible at every amount; this API does not offer network/custom-quote submission\n- If multiple partners match (system limitation), the first match is returned\n- All required actions must be completed before calling POST /cases\n\n**Example Workflow:**\n```\n1. POST /cases/preview → Check eligibility and get signing URLs\n2. User completes required actions (signs SDCA, signs PoA)\n3. POST /cases → Create the actual case\n```",
+        "description": "Preview what would happen if you submitted a case, without actually creating it.\n\n**What This Endpoint Returns:**\n- IsEligible - Whether the case can be submitted (partner available)\n- PartnerAssignment - Which collection partner would handle the case\n- RequiredActions - What contracts/documents need to be signed before submission\n  - Standard Debt Collection Agreement (SDCA)\n  - Power of Attorney (PoA) for the assigned partner\n- PricingPreview - Estimated success fee with age-based surcharges\n- Jurisdiction - Geographic details\n\n**Use This To:**\n1. Check if a jurisdiction is supported before submitting\n2. Determine which documents need signing before case creation\n3. Get signing URLs to guide users through required actions\n4. Estimate pricing including age surcharges\n\n**Required Fields:**\n- AmountToRecover - Total principal amount\n- CurrencyCode - ISO 4217 currency code (e.g., 'DKK', 'EUR', 'USD')\n- Debtor.Type - 'Company' or 'Private'\n- Debtor.CountryAlpha2 - ISO 3166-1 alpha-2 country code\n- Debtor.StateAlpha2 - Required for US cases only (e.g., 'CA', 'NY')\n\n**Optional Fields (Multi-Invoice Age Pricing):**\n- AmountToRecoverOver12Months - Portion over 12 months overdue\n- AmountToRecoverOver24Months - Portion over 24 months overdue\n(Both must be provided together if used)\n- AmountToRecoverOver6Months - Portion over 6 months overdue (optional, stored with the case; pricing uses the 12- and 24-month portions; requires Over12/Over24)\n\n**Optional Fields (Claim Lines — recommended for multi-invoice claims):**\nInstead of totalling the claim and computing the buckets yourself, send the unpaid invoices:\n\n```\n\"claimLines\": [\n  { \"dueDate\": \"2024-01-15\", \"amount\": 423.42, \"reference\": \"INV-1001\" },\n  { \"dueDate\": \"2025-05-02\", \"amount\": 700.87, \"reference\": \"INV-1042\" }\n]\n```\n\n- `amount` is the **outstanding balance** on that invoice, already net of payments and credit notes.\n- We derive `amountToRecover` and all three age buckets from the lines and price on them, so send\n  `claimLines` **instead of** `amountToRecover`, the `amountToRecoverOver6/12/24Months` fields, and\n  `dueDate`. Combining any of those with `claimLines` is a 400.\n- Use `claimLines` whenever the debtor has already part-paid: it is the only way to express an honest\n  age profile on a part-paid claim.\n- Maximum 1000 lines. Per-line errors are returned keyed by index, e.g. `ClaimLines[2].DueDate`.\n- The same ledger produces the same quote here and on POST /cases.\n\n**Solution URLs Are Context-Aware:**\n- Bearer token (referral partner) → referral onboarding URLs\n- XApiKey (creditor) → standard creditor app URLs\n\n**Important Notes:**\n- This endpoint does NOT create a case - it only previews what would happen\n- A matched preview applies the same monetary admission rules as POST /cases; create revalidates all rules\n- Monetary refusals return AmountBelowMinimum and admissionMinimum (rule, USD amount, request-currency amount and currency code)\n- amountCheckUnavailable means monetary eligibility is provisional because a required conversion was unavailable\n- Unmatched cases remain ineligible at every amount; this API does not offer network/custom-quote submission\n- If multiple partners match (system limitation), the first match is returned\n- All required actions must be completed before calling POST /cases\n\n**Example Workflow:**\n```\n1. POST /cases/preview → Check eligibility and get signing URLs\n2. User completes required actions (signs SDCA, signs PoA)\n3. POST /cases → Create the actual case\n```",
         "requestBody": {
           "content": {
             "application/json-patch+json": {
@@ -1079,7 +1079,7 @@
           "Cases"
         ],
         "summary": "Upload a file to a case",
-        "description": "Uploads a file and associates it with a case.\n\nFile requirements:\n- Maximum file size: 25MB\n- Allowed file types: PDF (.pdf), Excel (.xls, .xlsx), CSV (.csv), Text (.TXT), Images (.jpg, .jpeg, .png, .gif)\n\nThe file will be stored securely and associated with the specified case.\n\nDocument type (optional, case-insensitive). Omit it when you do not know it; the file is then stored as not specified.\n- OriginalInvoice - Invoice or credit note\n- AccountStatement - Statement of account\n- Contract - Contract or agreement\n- TermsAndConditions - Terms and conditions\n- ProofOfDelivery - Order or proof of delivery\n- DemandLetter - Reminder or demand letter\n- Correspondence - Correspondence with the debtor\n- PaymentProof - Proof of payment\n- CourtDocument - Court or legal document\n- IdentityDocument - Identity document\n- Miscellaneous - Other\n\nStill accepted for existing integrations: DebtorDocuments, CreditorDocuments, PartnerDocuments.\nAny other value is rejected with 400 and error InvalidDocumentType.",
+        "description": "Uploads a file and associates it with a case.\n\nFile requirements:\n- Maximum file size: 25MB\n- Allowed file types: PDF (.pdf), Excel (.xls, .xlsx), CSV (.csv), Text (.TXT), Images (.jpg, .jpeg, .png, .gif)\n\nThe file will be stored securely and associated with the specified case. When the case is waiting for more information and has a collecting partner, Debitura creates a task for that partner to review the response or reuses the open task. The creditor still completes the information request through its solutionUrl.\n\nDocument type (optional, case-insensitive). Omit it when you do not know it; the file is then stored as not specified.\n- OriginalInvoice - Invoice or credit note\n- AccountStatement - Statement of account\n- Contract - Contract or agreement\n- TermsAndConditions - Terms and conditions\n- ProofOfDelivery - Order or proof of delivery\n- DemandLetter - Reminder or demand letter\n- Correspondence - Correspondence with the debtor\n- PaymentProof - Proof of payment\n- CourtDocument - Court or legal document\n- IdentityDocument - Identity document\n- CaseSummary - Case summary\n- Miscellaneous - Other\n\nStill accepted for existing integrations: DebtorDocuments, CreditorDocuments, PartnerDocuments.\nAny other value is rejected with 400 and error InvalidDocumentType.",
         "parameters": [
           {
             "name": "id",
@@ -1913,7 +1913,7 @@
           "Cases"
         ],
         "summary": "List tasks for a case",
-        "description": "Returns every open task (action-item) attached to this specific case. Same data as GET /tasks, scoped to one case — use this when you're already working a specific case and want just its outstanding tasks.\n\n**Note:** account-level tasks that aren't tied to a single case (e.g. SignContract, AssignBankAccount — these block your whole account, not one case) never appear here; call GET /tasks to see those. The same goes for lead-scoped tasks (e.g. SelectQuoteWinner), which are attached to a lead rather than a case.\n\n**Note:** the quote-review tasks (IncumbentLegalQuotePending, ReviewQuotes) DO appear here — they are attached to the case — but they are decided on the lead behind it, so they normally carry a `leadId` and their solutionUrl points at that lead rather than this case. On the rare row with no lead recorded, `leadId` is null and solutionUrl falls back to this case's page.\n\n**Filtering:**\n- status (default: Open) — Open or Solved\n- type (repeatable, e.g. ?type=ReplyToChat) — restrict to specific task types\n\nNo pagination — a single case has few tasks.",
+        "description": "Returns every open task (action-item) attached to this specific case. Same data as GET /tasks, scoped to one case — use this when you're already working a specific case and want just its outstanding tasks.\n\n**Task scope:** use GET /tasks for account-level tasks such as SignContract, account-level AssignBankAccount, and lead-scoped tasks such as SelectQuoteWinner. An AssignBankAccount request for this case appears here.\n\n**Note:** the quote-review tasks (IncumbentLegalQuotePending, ReviewQuotes) DO appear here — they are attached to the case — but they are decided on the lead behind it, so they normally carry a `leadId` and their solutionUrl points at that lead rather than this case. On the rare row with no lead recorded, `leadId` is null and solutionUrl falls back to this case's page.\n\nEach task carries `category` (setup or case) and `actions`, the API calls that act on it — see GET /tasks.\n\n**Filtering:**\n- status (default: Open) — Open or Solved\n- type (repeatable, e.g. ?type=ReplyToChat) — restrict to specific task types\n\nNo pagination — a single case has few tasks.",
         "parameters": [
           {
             "name": "id",
@@ -2384,6 +2384,108 @@
             }
           }
         }
+      }
+    },
+    "/coverage/estimate": {
+      "get": {
+        "tags": [
+          "Coverage"
+        ],
+        "summary": "Estimate coverage for a claim (no API key)",
+        "description": "**General estimate of whether Debitura can collect a claim, and from what amount. No API key required.**\n\nThe same estimate as Debitura's public pricing calculator. It does not apply your account's own arrangements and is not a quote: use POST /coverage/check-eligibility with your API key for the partner and power-of-attorney status of a real case.\n\nDebtors in Iran, North Korea, Cuba, Russia and Belarus are answered `Unavailable`.",
+        "parameters": [
+          {
+            "name": "country",
+            "in": "query",
+            "description": "Required. Debtor country: exact English name or ISO alpha-2/alpha-3 code (e.g. 'DE', 'DEU', 'Germany').",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stateName",
+            "in": "query",
+            "description": "State or region name, or a US two-letter state code. Needed when the country has several jurisdictions.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "jurisdictionId",
+            "in": "query",
+            "description": "Optional jurisdiction id; must agree with stateName when both are given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "debtorType",
+            "in": "query",
+            "description": "'Company' or 'Private'.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "amount",
+            "in": "query",
+            "description": "Optional positive claim amount. Requires currencyCode.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "currencyCode",
+            "in": "query",
+            "description": "ISO 4217 currency code (e.g. 'EUR', 'USD').",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estimate returned",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateApiDTO"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateApiDTO"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateApiDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": []
       }
     },
     "/divisions": {
@@ -3139,7 +3241,7 @@
           "Tasks"
         ],
         "summary": "List your open tasks",
-        "description": "Returns a paginated, account-wide list of every task (action-item) your account currently has — across ALL cases, not just one. Use GET /cases/{id}/tasks instead to scope this to a single case.\n\n**What is a task?**\nA task is something the platform needs YOU to do before a case can proceed — e.g. reply to a chat message, sign a contract, or assign a bank account for payouts. Tasks auto-resolve when the underlying condition clears (for example, once you reply to the case's chat, the ReplyToChat task disappears on its own) — this is a live work queue, not an append-only log. Poll it, don't assume a task you've seen before is still open.\n\n**Every task has a solutionUrl** — an absolute link, identical to the one used inside the Creditor app itself, that a human can open to resolve the task in one click, no matter the task type.\n\n**Some tasks also have an `action`** — a machine-readable hint pointing at the exact existing API call that resolves the task directly, with no human required. Today that's the chat-driven cluster (ReplyToChat, ClientInputRequired, MoreInfoNeeded) — post a message via POST /cases/{caseId}/chats and the task resolves itself once the case leaves its needs-info state. Tasks without an action are `action: null` — resolve those via solutionUrl.\n\n**Some tasks also carry a `leadId`** — the lead the task is decided on. The quote-review tasks both mean a quote is waiting on YOUR decision: IncumbentLegalQuotePending — the partner already on the case has sent a legal-offer quote for you to approve or decline; ReviewQuotes — one or more quotes have arrived on the case's lead and you must choose how to proceed. The two never appear together on the same lead. Both are attached to a case, so they return `caseId` AND `leadId`, and their solutionUrl points at the lead rather than the case. The older SelectQuoteWinner task also carries a `leadId`, but is attached to the lead itself — so it has no `caseId` and never appears under GET /cases/{id}/tasks.\n\n**Filtering:**\n- status (default: Open) — Open or Solved\n- type (repeatable, e.g. ?type=ReplyToChat&type=SignContract) — restrict to specific task types\n\n**Pagination:**\n- Page (default: 1), PageSize (default: 10, max: 100)",
+        "description": "Returns a paginated, account-wide list of every task (action-item) your account currently has — across ALL cases, not just one. Use GET /cases/{id}/tasks instead to scope this to a single case.\n\n**What is a task?**\nA task is something the platform needs YOU to do before a case can proceed — e.g. reply to a chat message, sign a contract, or assign a bank account for payouts. Tasks auto-resolve when the underlying condition clears (for example, once you reply to the case's chat, the ReplyToChat task disappears on its own) — this is a live work queue, not an append-only log. Poll it, don't assume a task you've seen before is still open.\n\n**Every task has a solutionUrl** — an absolute link that opens the relevant page in the Creditor app.\n\n**Some tasks also have an `action`** — a machine-readable hint for the API call that resolves the task. A ReplyToChat task for the current conversation can link to POST /cases/{caseId}/chats. Use solutionUrl to reply in an earlier conversation. ClientInputRequired and MoreInfoNeeded return `action: null`. Use solutionUrl to open the request and mark it done in the Creditor app.\n\n**Some tasks also carry a `leadId`** — the lead the task is decided on. The quote-review tasks both mean a quote is waiting on YOUR decision: IncumbentLegalQuotePending — the partner already on the case has sent a legal-offer quote for you to approve or decline; ReviewQuotes — one or more quotes have arrived on the case's lead and you must choose how to proceed. The two never appear together on the same lead. Both are attached to a case, so they return `caseId` AND `leadId`, and their solutionUrl points at the lead rather than the case. The older SelectQuoteWinner task also carries a `leadId`, but is attached to the lead itself — so it has no `caseId` and never appears under GET /cases/{id}/tasks.\n\n**Every task has a `category` and `actions`.** `category` is `setup` (a person finishes it once in the Creditor app, through solutionUrl: contracts, payout bank account, KYC, accepting a partner transfer) or `case` (day-to-day work on a case). `actions` lists every API call that acts on the open task, with the IDs filled in: `reply`, `uploadFile`, `complete`, `skip` or `rate`. An action with `needsPerson: true` can only be made by a signed-in person through a connected assistant.\n\n**Filtering:**\n- status (default: Open) — Open or Solved\n- type (repeatable, e.g. ?type=ReplyToChat&type=SignContract) — restrict to specific task types\n- category — setup or case\n\n**Pagination:**\n- Page (default: 1), PageSize (default: 10, max: 100)",
         "parameters": [
           {
             "name": "status",
@@ -3157,6 +3259,13 @@
               "items": {
                 "type": "string"
               }
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -3200,7 +3309,450 @@
             }
           },
           "400": {
-            "description": "Invalid status, type, or pagination parameters",
+            "description": "Invalid status, type, category or pagination parameters",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{taskId}": {
+      "get": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Get one task",
+        "description": "Returns one task of your account, open or solved, with its `category`, `actions` and solutionUrl. Use it after a `task.created` or `task.solved` webhook to read what the task needs.",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Task returned",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No task of your account with this ID",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{taskId}/complete": {
+      "post": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Complete a task",
+        "description": "Marks an open case task as done, as the Creditor app's \"Mark as done\" does. Only three task types can be completed:\n\n- **ReplyToChat**: no reply is needed. Nothing is sent to the partner.\n- **ClientInputRequired**: you have done what the partner asked. As in the Creditor app, the partner is not told; the case resumes when the partner resumes it.\n- **MoreInfoNeeded**: you have sent the information. You must first write in the case chat (POST /cases/{caseId}/chats) or upload a file (POST /cases/{caseId}/files); otherwise 422 ClientResponseRequired. The collection partner is then told that you answered.\n\nAny other task type returns 422 TaskNotCompletable: use its solutionUrl. Completing a task that is already solved returns it unchanged and sends nothing again, so a retry is safe.\n\n**Who:** with an API key, `userEmail` names the team member doing it. Through a connected assistant it is always the person who connected it.",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task completed (or already solved)",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or unknown userEmail",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No task of your account with this ID",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "TaskNotCompletable or ClientResponseRequired",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{taskId}/skip": {
+      "post": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Skip a partner rating",
+        "description": "Declines an open ReviewPartner task: no rating of the collection partner is given for this case. Any other task type returns 422 TaskNotCompletable. Skipping a request that is already closed returns the task unchanged.\n\n**Who:** with an API key, `userEmail` names the team member doing it; they must be an admin or user of your account. Through a connected assistant it is always the person who connected it.",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rating request skipped (or already closed)",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or unknown userEmail",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The person may not change rating requests"
+          },
+          "404": {
+            "description": "No task of your account with this ID",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "TaskNotCompletable",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{taskId}/rate": {
+      "post": {
+        "tags": [
+          "Tasks"
+        ],
+        "summary": "Rate the collection partner",
+        "description": "Answers an open ReviewPartner task with a rating of the collection partner on a closed case, the same review as in the Creditor app. **Only a signed-in person, through a connected assistant (MCP), may rate**: the answers must be that person's own. An API key gets 422 PersonRequired; it can skip the request instead (POST /tasks/{taskId}/skip).\n\n`explanationClarity` (did the partner explain why collection was not possible: Yes, Somewhat or No) is required when the case closed without a successful collection, and not allowed otherwise. Rating a case twice returns the first rating's task unchanged.",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rating saved; the task is solved",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid scores or explanationClarity",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No task of your account with this ID",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "PersonRequired or TaskNotCompletable",
             "content": {
               "text/plain": {
                 "schema": {
@@ -3366,7 +3918,7 @@
           "TestWebhooks"
         ],
         "summary": "Fire a named webhook event type for a test case.",
-        "description": "Fires a real current-state webhook event for any registered Customer API event type against a test case — even if the case hasn't naturally reached the state that would produce that event.\n\n**Purpose:**\nUnblocks testing webhook handlers for rare or hard-to-reach event types (e.g. `case.closed`, `chat.created`) without having to drive the case through its full lifecycle.\n\n**Payload:**\nThe event carries the real current state of the case — fields are read from the case as it exists now. No payload fabrication or override is supported in this version.\n\n**Event types:**\n- `case.created` — current lifecycle (use after case creation, or to re-test your handler)\n- `case.updated` — current lifecycle (oldLifecycle and newLifecycle both reflect current state)\n- `case.closed` — current close code and comment (use after case is already closed, or to test your handler regardless)\n- `payment.created` — most recent payment on the case (returns 422 if no payments exist)\n- `payment.deleted` — most recently deleted payment on the case (returns 422 if no payments have been deleted)\n- `chat.created` — most recent chat message on the case (returns 422 if no chats exist)\n\n**Target subscriptions:**\n- If `subscriptionId` is provided, fires only to that subscription. Returns 400 if the subscription is not found, not a test subscription, or not owned by this creditor.\n- If omitted, fires to all active test subscriptions registered for the given event type.\n\n**Event log (asynchronous):**\nThe synthetic fire is enqueued into the normal delivery pipeline, exactly like a real dispatch. A successful response (and its `enqueuedCount`) confirms the event was queued — it does **not** mean a row already exists in the webhook event log. The `WebhookEvent` row appears in `GET /webhooks/events` only after the worker drains the queue and attempts delivery — usually within a few seconds, but allow up to ~30 seconds, as the queue drain can lag under load. Do not assume the row is present the instant this call returns: poll `GET /webhooks/events?caseId={id}` with a short backoff until the event appears (or a ~30s timeout elapses) rather than reading it once immediately.\n\n**Guards:**\n- Returns 400 if the case is not a test case (`classification != test`), the event type is not valid, or the subscription is not found/not owned.\n- Returns 404 if the case is not found or not owned by this creditor.\n- Returns 422 if required data is missing (e.g. no payments for `payment.created`, no chats for `chat.created`).",
+        "description": "Fires a real current-state webhook event for any registered Customer API event type against a test case — even if the case hasn't naturally reached the state that would produce that event.\n\n**Purpose:**\nUnblocks testing webhook handlers for rare or hard-to-reach event types (e.g. `case.closed`, `chat.created`) without having to drive the case through its full lifecycle.\n\n**Payload:**\nThe event carries the real current state of the case — fields are read from the case as it exists now. No payload fabrication or override is supported in this version.\n\n**Event types:**\n- `case.created` — current lifecycle (use after case creation, or to re-test your handler)\n- `case.updated` — current lifecycle (oldLifecycle and newLifecycle both reflect current state)\n- `case.closed` — current close code and comment (use after case is already closed, or to test your handler regardless)\n- `payment.created` — most recent payment on the case (returns 422 if no payments exist)\n- `payment.deleted` — most recently deleted payment on the case (returns 422 if no payments have been deleted)\n- `chat.created` — most recent chat message on the case (returns 422 if no chats exist)\n- `case.merged` — the case it was merged into (returns 422 if the case has not been merged)\n- `task.created` — the case's newest open task (returns 422 if the case has no open task)\n- `task.solved` — the case's most recently solved task (returns 422 if the case has no solved task)\n\n**Target subscriptions:**\n- If `subscriptionId` is provided, fires only to that subscription. Returns 400 if the subscription is not found, not a test subscription, or not owned by this creditor.\n- If omitted, fires to all active test subscriptions registered for the given event type.\n\n**Event log (asynchronous):**\nThe synthetic fire is enqueued into the normal delivery pipeline, exactly like a real dispatch. A successful response (and its `enqueuedCount`) confirms the event was queued — it does **not** mean a row already exists in the webhook event log. The `WebhookEvent` row appears in `GET /webhooks/events` only after the worker drains the queue and attempts delivery — usually within a few seconds, but allow up to ~30 seconds, as the queue drain can lag under load. Do not assume the row is present the instant this call returns: poll `GET /webhooks/events?caseId={id}` with a short backoff until the event appears (or a ~30s timeout elapses) rather than reading it once immediately.\n\n**Guards:**\n- Returns 400 if the case is not a test case (`classification != test`), the event type is not valid, or the subscription is not found/not owned.\n- Returns 404 if the case is not found or not owned by this creditor.\n- Returns 422 if required data is missing (e.g. no payments for `payment.created`, no chats for `chat.created`).",
         "requestBody": {
           "content": {
             "application/json-patch+json": {
@@ -3651,7 +4203,7 @@
           "Webhooks"
         ],
         "summary": "Create a new webhook subscription.",
-        "description": "Creates a new webhook subscription for receiving real-time event notifications.\n\n**Available Events:**\n- `case.created` - New collection case created\n- `case.updated` - Case lifecycle changed (e.g., Active → Paused). Does not cover engagement phase\n  changes (Pre-legal/Legal/Enforcement) — poll `GET /cases/{id}` or `GET /cases/{id}/timeline` for\n  the current phase; there is no phase-change event today.\n- `case.closed` - Case closed\n- `payment.created` - Payment registered on case\n- `payment.deleted` - Payment reversed (deleted) on case\n- `chat.created` - Chat message created on case\n\n**Validation Rules:**\n- URL must be HTTPS\n- events array must contain only valid event types\n- URL must be publicly reachable\n- Private IP addresses are blocked (SSRF protection)\n\n**Returns:**\n- Webhook subscription details\n- Secret key for HMAC-SHA256 signature verification (shown only once)\n\n**IMPORTANT**: Save the secret immediately - it cannot be retrieved later.\n\n**Webhook Payload Structure:**\nEvery webhook delivery will contain these headers:\n- X-Debitura-Signature: HMAC-SHA256 signature (format: t={timestamp},v1={signature})\n- X-Debitura-Timestamp: Unix timestamp of the event\n- X-Debitura-Event: Event type (e.g., 'case.created')\n\n**Signature Verification (HMAC-SHA256):**\n1. Extract timestamp (t) and signature (v1) from X-Debitura-Signature header\n2. Construct signed payload: {timestamp}.{json_body}\n3. Compute HMAC-SHA256 using your webhook secret (Base64 decoded)\n4. Compare computed signature with v1 value (use constant-time comparison)\n5. Verify timestamp is within 5 minutes to prevent replay attacks\n\n**Example Payload:**\n```json\n{\n  \"id\": \"bfa8af05-4bd1-4fd5-8f80-a6357f99dc59\",\n  \"specVersion\": \"1.0\",\n  \"event\": \"case.created\",\n  \"timestamp\": \"2024-01-15T10:30:00Z\",\n  \"data\": {\n    \"caseId\": \"72d427c1-c38c-48db-b369-6f4a2e9cad3f\",\n    \"reference\": \"Q8OAXF3W\",\n    \"lifecycle\": \"Pending Verification Internal\"\n  },\n  \"links\": {\n    \"self\": \"https://customer-api.debitura.com/Cases/72d427c1-c38c-48db-b369-6f4a2e9cad3f\"\n  }\n}\n```",
+        "description": "Creates a new webhook subscription for receiving real-time event notifications.\n\n**Available Events:**\n- `case.created` - New collection case created\n- `case.updated` - Case lifecycle changed (e.g., Active → Paused). Does not cover engagement phase\n  changes (Pre-legal/Legal/Enforcement) — poll `GET /cases/{id}` or `GET /cases/{id}/timeline` for\n  the current phase; there is no phase-change event today.\n- `case.closed` - Case closed\n- `payment.created` - Payment registered on case\n- `payment.deleted` - Payment reversed (deleted) on case\n- `chat.created` - Chat message created on case\n- `case.merged` - Case merged into another case of yours (payload carries `mergedIntoCaseId`); payments and collection continue on that case\n- `task.created` - A task appeared in your work queue (payload: `taskId`, `type`, `category`, `caseId`); read it with GET /tasks/{taskId}\n- `task.solved` - A task in your work queue was solved, by you, the partner or the system\n\n**Validation Rules:**\n- URL must be HTTPS\n- events array must contain only valid event types\n- URL must be publicly reachable\n- Private IP addresses are blocked (SSRF protection)\n\n**Returns:**\n- Webhook subscription details\n- Secret key for HMAC-SHA256 signature verification (shown only once)\n\n**IMPORTANT**: Save the secret immediately - it cannot be retrieved later.\n\n**Webhook Payload Structure:**\nEvery webhook delivery will contain these headers:\n- X-Debitura-Signature: HMAC-SHA256 signature (format: t={timestamp},v1={signature})\n- X-Debitura-Timestamp: Unix timestamp of the event\n- X-Debitura-Event: Event type (e.g., 'case.created')\n\n**Signature Verification (HMAC-SHA256):**\n1. Extract timestamp (t) and signature (v1) from X-Debitura-Signature header\n2. Construct signed payload: {timestamp}.{json_body}\n3. Compute HMAC-SHA256 using your webhook secret (Base64 decoded)\n4. Compare computed signature with v1 value (use constant-time comparison)\n5. Verify timestamp is within 5 minutes to prevent replay attacks\n\n**Example Payload:**\n```json\n{\n  \"id\": \"bfa8af05-4bd1-4fd5-8f80-a6357f99dc59\",\n  \"specVersion\": \"1.0\",\n  \"event\": \"case.created\",\n  \"timestamp\": \"2024-01-15T10:30:00Z\",\n  \"data\": {\n    \"caseId\": \"72d427c1-c38c-48db-b369-6f4a2e9cad3f\",\n    \"reference\": \"Q8OAXF3W\",\n    \"lifecycle\": \"Pending Verification Internal\"\n  },\n  \"links\": {\n    \"self\": \"https://customer-api.debitura.com/Cases/72d427c1-c38c-48db-b369-6f4a2e9cad3f\"\n  }\n}\n```",
         "requestBody": {
           "content": {
             "application/json-patch+json": {
@@ -5205,6 +5757,12 @@
           },
           "allocationOutstanding": {
             "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceAllocationOutstandingDto"
+          },
+          "mergedIntoCaseId": {
+            "type": "string",
+            "description": "Additive field (never remove/rename existing fields, only add). For a case whose\nLifecycle is `Merged`, the ID of the case it was merged into — payments and\ncollection continue there. Filled on the Customer API's single-case reads (GET /cases/{id},\n/cases/by-creditor-reference/{ref}, /cases/case-reference/{ref}); null for every other case, on\nlist responses and on every other API that shares this contract. Announced by the\n`case.merged` webhook.",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false,
@@ -5293,7 +5851,7 @@
         "properties": {
           "isEligible": {
             "type": "boolean",
-            "description": "Whether a collection partner is available and submit's monetary admission checks pass.\nIf false, check IneligibilityReason for details."
+            "description": "Whether a collection partner is available and the case admission checks pass.\nIf false, check IneligibilityReason for details."
           },
           "ineligibilityReason": {
             "type": "string",
@@ -5302,7 +5860,7 @@
           },
           "ineligibilityReasonCode": {
             "type": "string",
-            "description": "Stable machine-readable reason, present whenever IneligibilityReason is\nOne of: NoGeographicCoverage, AmountBelowMinimum, AmountAboveMaximum,\nDebtorTypeNotCovered, NotCoveredByPartnerRules, ExcludedForClient, EligibilityUndetermined.\n\nOnly NoGeographicCoverage means we have no partner in the jurisdiction. AmountBelowMinimum\nmeans the geography IS covered and only the claim amount fell short. EligibilityUndetermined\nis a transient failure on our side, not a statement about coverage — retry rather than\ntelling the client their address is wrong.",
+            "description": "Stable machine-readable reason, present whenever IneligibilityReason is\nOne of: NoGeographicCoverage, AmountBelowMinimum, AmountAboveMaximum,\nDebtorTypeNotCovered, NotCoveredByPartnerRules, ExcludedForClient, EligibilityUndetermined,\nUnsupportedCountry, CreditorBlocked.\n\nOnly NoGeographicCoverage means we have no partner in the jurisdiction. AmountBelowMinimum\nmeans the geography IS covered and only the claim amount fell short. EligibilityUndetermined\nis a transient failure on our side, not a statement about coverage — retry rather than\ntelling the client their address is wrong.",
             "nullable": true
           },
           "admissionMinimum": {
@@ -5420,7 +5978,7 @@
             "description": "Payment amount (required when To is \"Closed:Paid\").\nMust be a positive value in the case currency.",
             "format": "double",
             "nullable": true,
-            "example": 1500.00
+            "example": 1500.0
           }
         },
         "additionalProperties": false,
@@ -6691,6 +7249,56 @@
         },
         "additionalProperties": false
       },
+      "Debitura.Web.ExternalApi.Contracts.V1.Tasks.RateTaskRequest": {
+        "required": [
+          "communicationScore",
+          "recommendationScore",
+          "score"
+        ],
+        "type": "object",
+        "properties": {
+          "score": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer",
+            "description": "How satisfied the person is with the result of the case (or, if nothing was collected, how it was handled), 1-5.",
+            "format": "int32",
+            "example": 4
+          },
+          "communicationScore": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer",
+            "description": "The partner's communication and professionalism, 1-5.",
+            "format": "int32",
+            "example": 5
+          },
+          "recommendationScore": {
+            "maximum": 10,
+            "minimum": 0,
+            "type": "integer",
+            "description": "How likely the person is to recommend the partner, 0-10. Only Debitura sees this answer.",
+            "format": "int32",
+            "example": 9
+          },
+          "explanationClarity": {
+            "pattern": "^(Yes|Somewhat|No)$",
+            "type": "string",
+            "description": "Did the partner explain why collection was not possible: Yes, Somewhat or No. Required when the case closed without\na successful collection, and not allowed otherwise.",
+            "nullable": true,
+            "example": "Yes"
+          },
+          "comment": {
+            "maxLength": 5000,
+            "minLength": 0,
+            "type": "string",
+            "description": "Optional free-text feedback.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "A rating of the collection partner on a closed case, answering a ReviewPartner task. The answers must come from the\nsigned-in person: only a connected assistant (MCP) may send this, never an API key."
+      },
       "Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionDto": {
         "type": "object",
         "properties": {
@@ -6703,10 +7311,37 @@
             "type": "string",
             "description": "Path template for the resolving call, e.g. `\"/cases/{caseId}/chats\"`.\nRelative to the API's base URL.",
             "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "description": "What the call does: `reply`, `uploadFile`, `complete`, `skip` or `rate`.",
+            "nullable": true
+          },
+          "needsPerson": {
+            "type": "boolean",
+            "description": "True when only a signed-in person, through a connected assistant (MCP), may make the call. A plain API key\ngets `422 PersonRequired`."
+          },
+          "needsConfirmation": {
+            "type": "boolean",
+            "description": "True when the person must see and explicitly confirm terms before the call is made."
           }
         },
         "additionalProperties": false,
         "description": "A machine-readable hint pointing at the existing API call that resolves a task, e.g.\n`{ \"method\": \"POST\", \"path\": \"/cases/{caseId}/chats\" }` for a chat-driven task.\n            \nPath uses the same `{param}` placeholder style as this API's own\ndocumented routes — substitute in the real IDs before calling."
+      },
+      "Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionRequest": {
+        "type": "object",
+        "properties": {
+          "userEmail": {
+            "type": "string",
+            "description": "Email address of the team member doing this. Must be an active member of your team (GET /users).\nRequired with an API key; through a connected assistant it defaults to the connected user.",
+            "format": "email",
+            "nullable": true,
+            "example": "john.doe@example.com"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Who completes or skips a task. Through a connected assistant (MCP) the person is always the user who connected it,\nand the field may be left out. With an API key it is required."
       },
       "Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto": {
         "type": "object",
@@ -6743,7 +7378,7 @@
           },
           "caseId": {
             "type": "string",
-            "description": "The case (collection case / invoice) this task belongs to, when applicable.\nNull for account-level tasks not tied to a single case (e.g. SignContract, AssignBankAccount).",
+            "description": "The case (collection case / invoice) this task belongs to, when applicable.\nA case-level AssignBankAccount request has a case ID. Account-level tasks have a null case ID.",
             "format": "uuid",
             "nullable": true
           },
@@ -6782,10 +7417,23 @@
           },
           "action": {
             "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionDto"
+          },
+          "category": {
+            "type": "string",
+            "description": "`\"setup\"` for work a person does once in the Creditor app (contracts, payout bank account, KYC, accepting a\n            partner transfer, account-level tasks that close themselves); `\"case\"` for day-to-day work on a case.",
+            "nullable": true
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskActionDto"
+            },
+            "description": "Every API call that can act on this open task, with the real IDs filled in. Empty when no API call applies\n(use SolutionUrl) and on solved tasks.",
+            "nullable": true
           }
         },
         "additionalProperties": false,
-        "description": "A creditor-facing action item (\"task\") — something the platform needs the client to do\nbefore a case can proceed (e.g. reply to a chat, sign a contract, assign a bank account).\n            \nEvery task carries a SolutionUrl — an absolute link identical to the one used\ninside the Creditor app — so a human can resolve any task in one click, even task types that\nare not yet directly API-actionable. Tasks that ARE directly API-actionable additionally carry\na non-null Action pointing at the exact API call that resolves them."
+        "description": "A creditor-facing action item (\"task\") — something the platform needs the client to do\nbefore a case can proceed (e.g. reply to a chat, sign a contract, assign a bank account).\n            \nEvery task carries a SolutionUrl — an absolute link identical to the one used\ninside the Creditor app — where a human can take the required action. API-actionable tasks also carry\na non-null Action pointing at the exact API call that resolves them."
       },
       "Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskListDto": {
         "required": [
@@ -6908,7 +7556,7 @@
             "description": "Debtor type: \"Company\" or \"Private\""
           },
           "amount": {
-            "maximum": 1.7976931348623157E+308,
+            "maximum": 1.7976931348623157e+308,
             "minimum": 0.01,
             "type": "number",
             "description": "Amount to recover in specified currency",
@@ -6934,7 +7582,7 @@
         "properties": {
           "isEligible": {
             "type": "boolean",
-            "description": "Whether a collection partner is available for this case"
+            "description": "Whether this case clears the admission checks and has a collection partner."
           },
           "jurisdiction": {
             "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Coverages.JurisdictionInfoApiDTO"
@@ -6952,7 +7600,7 @@
           },
           "ineligibilityReasonCode": {
             "type": "string",
-            "description": "Stable machine-readable reason, present whenever ErrorMessage is.\nOne of: NoGeographicCoverage, AmountBelowMinimum, AmountAboveMaximum, DebtorTypeNotCovered,\nNotCoveredByPartnerRules, ExcludedForClient, EligibilityUndetermined.\n\nOnly NoGeographicCoverage means we have no partner in the jurisdiction. AmountBelowMinimum\nmeans the geography IS covered and only the claim amount fell short. EligibilityUndetermined\nis a transient failure on our side, not a statement about coverage.",
+            "description": "Stable machine-readable reason, present whenever ErrorMessage is.\nOne of: NoGeographicCoverage, AmountBelowMinimum, AmountAboveMaximum, DebtorTypeNotCovered,\nNotCoveredByPartnerRules, ExcludedForClient, EligibilityUndetermined, UnsupportedCountry, CreditorBlocked.\n\nOnly NoGeographicCoverage means we have no partner in the jurisdiction. AmountBelowMinimum\nmeans the geography IS covered and only the claim amount fell short. EligibilityUndetermined\nis a transient failure on our side, not a statement about coverage.",
             "nullable": true
           },
           "applicableMinimumAmount": {
@@ -7009,6 +7657,111 @@
         },
         "additionalProperties": false
       },
+      "Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateApiDTO": {
+        "type": "object",
+        "properties": {
+          "isEstimate": {
+            "type": "boolean",
+            "description": "Always true: a general estimate, not an approval, a quote or the routing of a real case.",
+            "readOnly": true
+          },
+          "notice": {
+            "type": "string",
+            "description": "What the estimate does and does not take into account.",
+            "nullable": true,
+            "readOnly": true
+          },
+          "claimEligibility": {
+            "$ref": "#/components/schemas/Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateClaimApiDTO"
+          }
+        },
+        "additionalProperties": false,
+        "description": "General coverage estimate for a claim, answered without an API key. The same estimate as Debitura's public\npricing calculator: no account, partner or creditor-specific routing is applied."
+      },
+      "Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageEstimateClaimApiDTO": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "One of: Available (the estimate below applies), NeedsInput (see MissingInputs),\nUnavailable (Debitura does not take claims against debtors in this country), Undetermined (a temporary\nfailure on our side; retry later — not a statement about coverage).",
+            "nullable": true
+          },
+          "missingInputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Inputs still needed for a full answer: stateName, debtorType, currencyCode or amount.",
+            "nullable": true
+          },
+          "jurisdictionId": {
+            "type": "integer",
+            "description": "Jurisdiction the estimate applies to, when it could be determined.",
+            "format": "int32",
+            "nullable": true
+          },
+          "debtorType": {
+            "type": "string",
+            "description": "Company or Private, as supplied.",
+            "nullable": true
+          },
+          "currencyCode": {
+            "type": "string",
+            "description": "ISO 4217 code the amounts below are expressed in.",
+            "nullable": true
+          },
+          "marketMinimumAmount": {
+            "type": "number",
+            "description": "The smallest claim the marketplace takes for this jurisdiction and debtor type, in CurrencyCode.\nA statement about the market, independent of the claim amount. Null when it cannot be determined.",
+            "format": "double",
+            "nullable": true
+          },
+          "admissionMinimumAmount": {
+            "type": "number",
+            "description": "The minimum this claim would have to reach to be admitted, in CurrencyCode. Null when no extra floor applies.",
+            "format": "double",
+            "nullable": true
+          },
+          "admissionFloor": {
+            "type": "string",
+            "description": "Which floor AdmissionMinimumAmount comes from. One of: None, UnitedStates, NoExclusiveMatch, PartnerMinimum, PlatformMinimum.",
+            "nullable": true
+          },
+          "admissionFloorsEnforced": {
+            "type": "boolean",
+            "description": "True when the admission floors were evaluated for this answer.",
+            "nullable": true
+          },
+          "hasExclusiveMatch": {
+            "type": "boolean",
+            "description": "True when at least one collection partner's own rules accept this claim.",
+            "nullable": true
+          },
+          "meetsAdmissionMinimum": {
+            "type": "boolean",
+            "description": "True when the amount meets the applicable admission minimum.",
+            "nullable": true
+          },
+          "ineligibilityReasonCode": {
+            "type": "string",
+            "description": "Why no collection partner's own rules accept the claim. One of: NoGeographicCoverage, AmountBelowMinimum,\nAmountAboveMaximum, DebtorTypeNotCovered, NotCoveredByPartnerRules, EligibilityUndetermined.",
+            "nullable": true
+          },
+          "usMinimumAmountUsd": {
+            "type": "number",
+            "description": "Minimum claim for United States debtors, in USD. Only present for the United States.",
+            "format": "double",
+            "nullable": true
+          },
+          "noExclusiveMatchMinimumAmountUsd": {
+            "type": "number",
+            "description": "Minimum claim in USD when no collection partner's own rules accept the claim.",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "The coverage estimate for one claim."
+      },
       "Debitura.Web.ExternalCustomerAPI.Models.Coverages.CoverageItemApiDTO": {
         "type": "object",
         "properties": {
@@ -7034,6 +7787,11 @@
           },
           "usStateAlpha2": {
             "type": "string",
+            "nullable": true
+          },
+          "ineligibilityReasonCode": {
+            "type": "string",
+            "description": "Admission refusal for this creditor and row. UnsupportedCountry or CreditorBlocked.",
             "nullable": true
           },
           "partners": {
@@ -7401,7 +8159,7 @@
             "nullable": true
           }
         },
-        "additionalProperties": { }
+        "additionalProperties": {}
       }
     },
     "securitySchemes": {
@@ -7421,10 +8179,10 @@
   },
   "security": [
     {
-      "ApiKey": [ ]
+      "ApiKey": []
     },
     {
-      "Bearer": [ ]
+      "Bearer": []
     }
   ],
   "tags": [
@@ -7439,6 +8197,9 @@
     {
       "name": "Coverage",
       "description": "Jurisdiction coverage — query which countries and debt types Debitura can collect in, and check case eligibility."
+    },
+    {
+      "name": "CoverageEstimate"
     },
     {
       "name": "Divisions",
@@ -7482,7 +8243,7 @@
     },
     {
       "name": "Test Webhooks",
-      "description": "Fire synthetic webhook events against test cases without driving the case to the state that would naturally produce them. POST /test/webhooks/fire emits any event type (case.created, case.updated, case.closed, payment.created, payment.deleted, chat.created) against a test case — useful for testing rare or hard-to-reach event handlers in isolation."
+      "description": "Fire synthetic webhook events against test cases without driving the case to the state that would naturally produce them. POST /test/webhooks/fire emits any event type (case.created, case.updated, case.closed, payment.created, payment.deleted, chat.created, case.merged, task.created, task.solved) against a test case — useful for testing rare or hard-to-reach event handlers in isolation."
     }
   ],
   "externalDocs": {

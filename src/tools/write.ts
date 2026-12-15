@@ -124,10 +124,7 @@ export function registerWriteTools(
         assignedUserEmail: z
           .string()
           .optional()
-          .describe(
-            "Email of the team member to own the case" +
-              signedInAssignee,
-          ),
+          .describe("Email of the team member to own the case" + signedInAssignee),
         allowPendingContracts: z
           .boolean()
           .optional()
@@ -327,11 +324,7 @@ export function registerWriteTools(
       inputSchema: {
         caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
         message: z.string().min(1).describe("The message to send"),
-        senderUserId: z
-          .string()
-          .uuid()
-          .optional()
-          .describe("Team member ID sending the message"),
+        senderUserId: z.string().uuid().optional().describe("Team member ID sending the message"),
         senderEmail: z
           .string()
           .optional()
@@ -359,6 +352,145 @@ export function registerWriteTools(
       const { data, error, response } = await api.POST("/cases/{id}/chats", {
         params: { path: { id: caseId } },
         body: { message, userId: senderUserId, userEmail: senderEmail },
+      });
+      if (!data) return apiErrorResult(response.status, error);
+      return jsonResult(data);
+    },
+  );
+
+  // DEB-9707: task actions. The Customer API keeps the allowlist; these tools only name the call.
+  const signedInPerson = options.oauth
+    ? " When connected by signing in to Debitura, it is done as the signed-in person and naming anyone else is refused."
+    : "";
+  const taskPerson = {
+    userEmail: z
+      .string()
+      .optional()
+      .describe(
+        "Email of the team member doing this (from list_team_members). Required with an API key; when signed in, leave it out.",
+      ),
+  };
+
+  server.registerTool(
+    "complete_task",
+    {
+      title: "Complete Task",
+      description:
+        'Marks an open case task as done, as "Mark as done" in the Creditor app. Only three task types can be completed: ' +
+        "ReplyToChat (no reply is needed; nothing is sent to the partner), ClientInputRequired (the partner's request is done; " +
+        "as in the app, the partner is not told) and MoreInfoNeeded (the information was sent: first send it with " +
+        "send_case_message or upload_case_file, then complete; the partner is told the client answered). " +
+        "Any other task returns TaskNotCompletable: share its solutionUrl instead. Tell the user what you are about to mark " +
+        "as done before calling. Completing an already solved task changes nothing." +
+        signedInPerson,
+      inputSchema: {
+        taskId: z.string().uuid().describe("Task ID (GUID) from list_tasks or get_case_tasks"),
+        ...taskPerson,
+      },
+      annotations: {
+        title: "Complete Task",
+        ...WRITE_ANNOTATIONS,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ taskId, userEmail }) => {
+      const { data, error, response } = await api.POST("/tasks/{taskId}/complete", {
+        params: { path: { taskId } },
+        body: { userEmail },
+      });
+      if (!data) return apiErrorResult(response.status, error);
+      return jsonResult(data);
+    },
+  );
+
+  server.registerTool(
+    "skip_partner_review",
+    {
+      title: "Skip Partner Review",
+      description:
+        "Declines an open ReviewPartner task: no rating of the collection partner is given for that closed case. " +
+        "Ask the user before skipping; if they want to rate the partner instead, use rate_partner." +
+        signedInPerson,
+      inputSchema: {
+        taskId: z.string().uuid().describe("ReviewPartner task ID (GUID)"),
+        ...taskPerson,
+      },
+      annotations: {
+        title: "Skip Partner Review",
+        ...WRITE_ANNOTATIONS,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({ taskId, userEmail }) => {
+      const { data, error, response } = await api.POST("/tasks/{taskId}/skip", {
+        params: { path: { taskId } },
+        body: { userEmail },
+      });
+      if (!data) return apiErrorResult(response.status, error);
+      return jsonResult(data);
+    },
+  );
+
+  server.registerTool(
+    "rate_partner",
+    {
+      title: "Rate Partner",
+      description:
+        "Answers an open ReviewPartner task with the user's own rating of the collection partner on a closed case. " +
+        "Every answer must come from the user: ask each question and never guess, suggest or fill in a score. " +
+        "Questions: how satisfied they are with the result (or, if nothing was collected, how the case was handled), 1-5; " +
+        "the partner's communication and professionalism, 1-5; how likely they are to recommend the partner, 0-10 " +
+        "(only Debitura sees this); and, only for a case closed without a successful collection, whether the partner " +
+        "explained why (Yes, Somewhat or No). A comment is optional. " +
+        "Only works when connected by signing in to Debitura: with an API key it returns PersonRequired, and the user can " +
+        "rate in the Creditor app or you can skip_partner_review.",
+      inputSchema: {
+        taskId: z.string().uuid().describe("ReviewPartner task ID (GUID)"),
+        score: z.number().int().min(1).max(5).describe("Satisfaction with the case, 1-5"),
+        communicationScore: z
+          .number()
+          .int()
+          .min(1)
+          .max(5)
+          .describe("Communication and professionalism, 1-5"),
+        recommendationScore: z
+          .number()
+          .int()
+          .min(0)
+          .max(10)
+          .describe("Likelihood to recommend the partner, 0-10"),
+        explanationClarity: z
+          .enum(["Yes", "Somewhat", "No"])
+          .optional()
+          .describe(
+            "Only for a case closed without a successful collection: did the partner explain why?",
+          ),
+        comment: z
+          .string()
+          .max(5000)
+          .optional()
+          .describe("Optional feedback in the user's own words"),
+      },
+      annotations: {
+        title: "Rate Partner",
+        ...WRITE_ANNOTATIONS,
+        destructiveHint: false,
+        idempotentHint: true,
+      },
+    },
+    async ({
+      taskId,
+      score,
+      communicationScore,
+      recommendationScore,
+      explanationClarity,
+      comment,
+    }) => {
+      const { data, error, response } = await api.POST("/tasks/{taskId}/rate", {
+        params: { path: { taskId } },
+        body: { score, communicationScore, recommendationScore, explanationClarity, comment },
       });
       if (!data) return apiErrorResult(response.status, error);
       return jsonResult(data);

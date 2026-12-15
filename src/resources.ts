@@ -117,6 +117,35 @@ what is actually recovered).
 `;
 }
 
+function tasksGuide(): string {
+  return `# Tasks
+
+A task is something Debitura needs from the client. list_tasks and get_case_tasks return them; get_task reads one.
+
+## Category
+
+- **setup**: done once by a person in the Creditor app: signing the debt collection agreement or a power of attorney,
+  choosing the payout bank account, identity checks (KYC), accepting a move to another partner. Share the task's
+  \`solutionUrl\` with the user. There is no API action for setup.
+- **case**: day-to-day work on a case. Many case tasks can be finished here.
+
+## Actions
+
+Each open task lists its \`actions\`, the calls that act on it:
+
+| Action | Tool | Tasks |
+|---|---|---|
+| reply | send_case_message | ReplyToChat (current conversation), MoreInfoNeeded |
+| uploadFile | upload_case_file | MoreInfoNeeded |
+| complete | complete_task | ReplyToChat (no reply needed), ClientInputRequired (done), MoreInfoNeeded (information sent) |
+| skip | skip_partner_review | ReviewPartner |
+| rate | rate_partner | ReviewPartner; only when signed in, with the user's own answers |
+
+A task with no actions is finished through its \`solutionUrl\`. Tell the user before you complete or skip anything.
+For MoreInfoNeeded, send the information first, then complete it: the partner is then told the client answered.
+`;
+}
+
 // ---------------------------------------------------------------------------
 // Registration
 // ---------------------------------------------------------------------------
@@ -147,6 +176,20 @@ export function registerResources(server: McpServer): void {
     },
     async (uri) => ({
       contents: [{ uri: uri.href, mimeType: "text/markdown", text: chatRoleGlossary() }],
+    }),
+  );
+
+  server.registerResource(
+    "tasks-guide",
+    "debitura://guide/tasks",
+    {
+      title: "Tasks: Setup vs Day-to-Day Case Work",
+      description:
+        "What a task's category and actions mean, which tasks an assistant can finish (complete_task, skip_partner_review, rate_partner) and which a person finishes in the Creditor app.",
+      mimeType: "text/markdown",
+    },
+    async (uri) => ({
+      contents: [{ uri: uri.href, mimeType: "text/markdown", text: tasksGuide() }],
     }),
   );
 
