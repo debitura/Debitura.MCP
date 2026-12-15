@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ApiAuth, CustomerApiClient } from "../client.js";
-import { API_BASE_URL, SERVER_VERSION } from "../config.js";
+import { API_BASE_URL, MCP_EXCHANGE_KEY, SERVER_VERSION } from "../config.js";
 import { jsonResult, apiErrorResult, isBusinessErrorResponse } from "./results.js";
 import { claimLinesSchema, validateClaimAmountAndAge } from "./claim-amount.js";
 
@@ -13,6 +13,12 @@ const WRITE_ANNOTATIONS = {
 } as const;
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
+
+// The deployed server already has exchange key material shared across processes.
+// A local key-only MCP can issue reviews for its current process without more configuration.
+const validationReviewKey = createHmac("sha256", MCP_EXCHANGE_KEY ?? randomBytes(32))
+  .update("debitura-validation-review-v1")
+  .digest();
 
 /**
  * Allowed file extensions for upload_case_file.
@@ -314,6 +320,147 @@ export function registerWriteTools(
     },
   );
 
+  const area = z.enum([
+    "CorrectDebtorAddress",
+    "ConfirmDebtorIdentity",
+    "DescribeClaim",
+    "ProvideCompanyRegistration",
+    "ConfirmClaimAmount",
+    "ConfirmClaimCurrency",
+    "ConfirmCreditorIdentity",
+  ]);
+  server.registerTool(
+    "answer_validation_request",
+    {
+      title: "Answer Validation Request",
+      description:
+        "Call get_case_validation first and draft a complete answer using confirmed facts. Review the exact draft with the user and obtain their explicit yes in this conversation. Only then call again with the same draft, reviewKey and confirmed: true. If anything changes, review again. Use the returned Creditor portal link if price, partner or evidence requires the portal.",
+      inputSchema: {
+        caseId: z.string().uuid(),
+        expectedRunId: z.string().uuid(),
+        edits: z
+          .array(
+            z.strictObject({
+              resolutionArea: area,
+              field: z.string().min(1),
+              value: z.string().min(1),
+            }),
+          )
+          .max(50)
+          .optional(),
+        explanations: z
+          .array(z.strictObject({ resolutionArea: area, body: z.string().min(1).max(4000) }))
+          .max(50)
+          .optional(),
+        adminRequestReplies: z
+          .array(
+            z.strictObject({
+              adminRequestId: z.string().uuid(),
+              body: z.string().min(1).max(4000),
+            }),
+          )
+          .max(1)
+          .optional(),
+        userEmail: z
+          .string()
+          .email()
+          .optional()
+          .describe(
+            "Required with an API key. A signed-in connection acts as the connected person.",
+          ),
+        reviewKey: z
+          .string()
+          .optional()
+          .describe("The key from reviewing this exact answer. Reuse it to retry."),
+        confirmed: z
+          .boolean()
+          .optional()
+          .describe(
+            "True only after the user explicitly confirms this exact answer in this conversation.",
+          ),
+      },
+      annotations: {
+        title: "Answer Validation Request",
+        ...WRITE_ANNOTATIONS,
+        idempotentHint: true,
+      },
+    },
+    async ({
+      caseId,
+      expectedRunId,
+      edits,
+      explanations,
+      adminRequestReplies,
+      userEmail,
+      reviewKey,
+      confirmed,
+    }) => {
+      if (!edits?.length && !explanations?.length && !adminRequestReplies?.length) {
+        return validationAnswerError(
+          "Include at least one requested correction, explanation or reply.",
+        );
+      }
+      if (!auth.delegated && !userEmail) {
+        return validationAnswerError(
+          "Name the active team member submitting this response using userEmail.",
+        );
+      }
+
+      const body = { expectedRunId, edits, explanations, adminRequestReplies, userEmail };
+      // Rule: only a review issued by this MCP for the same credential and payload can be submitted.
+      // Why: edits or a change of connection after consent require a new review. A retry keeps the original response key.
+      // Breaks if: the review makes a POST, a caller can compute the signature, or a refreshed pass changes the key.
+      const credential = auth.delegated
+        ? auth.headers.Authorization?.split(".")[1]
+        : auth.headers.XApiKey;
+      const sign = (nonce: string) =>
+        createHmac("sha256", validationReviewKey)
+          .update(JSON.stringify([auth.delegated, credential, nonce, caseId, body]))
+          .digest();
+      if (!confirmed) {
+        const nonce = randomUUID();
+        return jsonResult({
+          status: "confirmation_required",
+          message: "Show this exact draft to the user and ask for an explicit yes before sending.",
+          caseId,
+          ...body,
+          reviewKey: `${nonce}.${sign(nonce).toString("hex")}`,
+        });
+      }
+      const [nonce, signature, extra] = reviewKey?.split(".") ?? [];
+      if (
+        extra !== undefined ||
+        !nonce ||
+        !z.string().uuid().safeParse(nonce).success ||
+        !signature ||
+        !/^[0-9a-f]{64}$/.test(signature) ||
+        !timingSafeEqual(Buffer.from(signature, "hex"), sign(nonce))
+      ) {
+        return validationAnswerError(
+          "Review this exact draft on the current connection and get the user's confirmation before submitting.",
+        );
+      }
+
+      try {
+        const { data, error, response } = await api.POST("/cases/{id}/validation/responses", {
+          params: { path: { id: caseId }, header: { "Idempotency-Key": nonce } },
+          body,
+        });
+        if (data) return jsonResult(data);
+        if ([502, 503, 504].includes(response.status)) {
+          return validationAnswerError(
+            "Submission could not be verified. Retry the same confirmed answer with the same reviewKey.",
+          );
+        }
+        return apiErrorResult(response.status, error);
+      } catch {
+        return validationAnswerError(
+          "Submission could not be verified. Retry the same confirmed answer with the same reviewKey.",
+        );
+      }
+    },
+  );
+
   server.registerTool(
     "send_case_message",
     {
@@ -496,6 +643,10 @@ export function registerWriteTools(
       return jsonResult(data);
     },
   );
+}
+
+function validationAnswerError(message: string) {
+  return { isError: true, content: [{ type: "text" as const, text: message }] };
 }
 
 /**

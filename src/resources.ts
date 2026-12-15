@@ -140,6 +140,7 @@ Each open task lists its \`actions\`, the calls that act on it:
 | complete | complete_task | ReplyToChat (no reply needed), ClientInputRequired (done), MoreInfoNeeded (information sent) |
 | skip | skip_partner_review | ReviewPartner |
 | rate | rate_partner | ReviewPartner; only when signed in, with the user's own answers |
+| answerValidationRequest | get_case_validation, then answer_validation_request | An active validation request. Show the exact answer and get the user's confirmation before submitting. |
 
 A task with no actions is finished through its \`solutionUrl\`. Tell the user before you complete or skip anything.
 For MoreInfoNeeded, send the information first, then complete it: the partner is then told the client answered.
@@ -185,7 +186,7 @@ export function registerResources(server: McpServer): void {
     {
       title: "Tasks: Setup vs Day-to-Day Case Work",
       description:
-        "What a task's category and actions mean, which tasks an assistant can finish (complete_task, skip_partner_review, rate_partner) and which a person finishes in the Creditor app.",
+        "What a task's category and actions mean, how to complete tasks and answer validation requests, and which actions require the Creditor app.",
       mimeType: "text/markdown",
     },
     async (uri) => ({

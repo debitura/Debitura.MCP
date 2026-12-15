@@ -83,6 +83,7 @@ export const DISCOVERY_SENTINEL_KEY = "discovery-no-auth";
  * Breaks if: a new mutating tool is left out and the MCP gate treats it as a read.
  */
 export const WRITE_TOOL_NAMES = new Set([
+  "answer_validation_request",
   "create_case",
   "upload_case_file",
   "send_case_message",
