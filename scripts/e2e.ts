@@ -56,7 +56,9 @@ async function main() {
   const tools = await client.listTools();
   const names = tools.tools.map((t) => t.name).sort();
   const expected = [
+    "answer_validation_request",
     "check_coverage",
+    "complete_task",
     "create_case",
     "explain_process",
     "get_account_summary",
@@ -66,18 +68,23 @@ async function main() {
     "get_case_messages",
     "get_case_payments",
     "get_case_tasks",
+    "get_case_validation",
+    "get_contract_status",
+    "get_task",
     "list_case_files",
     "list_cases",
     "list_tasks",
     "list_team_members",
     "ping",
     "preview_case",
+    "rate_partner",
     "send_case_message",
+    "skip_partner_review",
     "start_case_link",
     "upload_case_file",
   ];
   check(
-    "tools/list returns the 19 tools",
+    "tools/list returns the expected tools",
     JSON.stringify(names) === JSON.stringify(expected),
     names.join(","),
   );
