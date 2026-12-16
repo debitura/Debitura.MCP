@@ -802,9 +802,7 @@ export function registerWriteTools(
               ? how.kind === "legal"
                 ? `The case moves to the ${quote.phase} phase with ${quote.partnerName}, the partner already on it, on these terms.`
                 : `${quote.partnerName} gets the case on these terms${quote.phase ? ` (${quote.phase} phase)` : ""}.`
-              : how.declinePausesCase
-                ? "Declining pauses the case until the partner closes or resumes it."
-                : "The quote is declined; the case continues as it is.",
+              : declineConsequence(how),
           confirmationWording: auth.delegated ? wording : undefined,
           termsFingerprint: quote.termsFingerprint,
           reviewKey: `${nonce}.${sign(nonce).toString("hex")}`,
@@ -916,4 +914,28 @@ function guessMimeType(fileName: string): string {
     gif: "image/gif",
   };
   return map[ext] ?? "application/octet-stream";
+}
+
+/** The decision block fields that decide what a decline does to the case. */
+type DeclineEffect = {
+  kind?: string | null;
+  declinePausesCase?: boolean;
+  declineClosesCase?: boolean;
+};
+
+// Rule: the decline consequence a person confirms matches what Core does: a Required legal quote pauses the case; the last
+//       open marketplace quote after the partners finished quoting closes the request and the case (the Customer API's
+//       declineClosesCase); otherwise the case continues. A marketplace quote from an API without declineClosesCase gets
+//       the conditional sentence, never "continues".
+// Why: Claude told a person "the case continues as it is" and the decline then closed the case (DEB-9710 test-all,
+//      2026-12-16). The MCP server deploys before the Customer API field reaches production, so the field can be missing.
+// Breaks if: a missing declineClosesCase is read as false, or the closing sentence is dropped for marketplace quotes.
+export function declineConsequence(how: DeclineEffect): string {
+  if (how.declinePausesCase)
+    return "Declining pauses the case until the partner closes or resumes it.";
+  if (how.declineClosesCase)
+    return "This is the last open quote. Declining it closes the quote request and the case.";
+  if (how.kind === "marketplace" && how.declineClosesCase === undefined)
+    return "If no other quote on this request is still open, declining it also closes the quote request and the case.";
+  return "The quote is declined; the case continues as it is.";
 }
