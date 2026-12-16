@@ -643,6 +643,203 @@ export function registerWriteTools(
       return jsonResult(data);
     },
   );
+
+  // DEB-9710: quote decisions. The Customer API decides who may do what; this tool shows the terms and gets the yes.
+  server.registerTool(
+    "decide_quote",
+    {
+      title: "Decide Quote",
+      description:
+        "Accepts or declines a partner's quote on a case. Accepting gives the partner the case on these terms (marketplace) or " +
+        "moves the case to the quoted legal phase; declining a Required legal quote pauses the case. Two steps: call first " +
+        "without confirmed. You get the terms, the consequence and, when signed in, the exact sentence the person confirms. " +
+        "Show all of it to the user and get their explicit yes in this conversation. Then call again with the same input, " +
+        "termsFingerprint, reviewKey and confirmed: true. Never decide on the user's behalf without that yes. Only a signed-in " +
+        "company admin can accept; with an API key, accepting returns a link that opens the decision in the Creditor app.",
+      inputSchema: {
+        caseId: z.string().uuid().describe("Debitura case ID"),
+        quoteRequestId: z.string().uuid().describe("Quote request ID from list_case_quotes"),
+        quoteId: z.string().uuid().describe("Quote ID from list_case_quotes"),
+        decision: z.enum(["accept", "decline"]),
+        declineReason: z
+          .enum([
+            "Price",
+            "Trust",
+            "Location",
+            "Expertise",
+            "Terms",
+            "Timing",
+            "ConsideringClosing",
+            "MoreInformation",
+            "Other",
+          ])
+          .optional()
+          .describe(
+            "Decline only, the user's reason. Marketplace quotes: Price, Trust, Location, Expertise, Terms, Other. " +
+              "Legal quotes: Price, Timing, ConsideringClosing, MoreInformation, Other.",
+          ),
+        declineComment: z
+          .string()
+          .max(2000)
+          .optional()
+          .describe("Decline only: an optional comment to the partner, in the user's words"),
+        userEmail: z
+          .string()
+          .email()
+          .optional()
+          .describe(
+            "API key only (decline): the team member deciding. When signed in, leave it out.",
+          ),
+        termsFingerprint: z
+          .string()
+          .optional()
+          .describe("From the review step. Required with confirmed: true."),
+        reviewKey: z
+          .string()
+          .optional()
+          .describe("From the review step. Required with confirmed: true."),
+        confirmed: z
+          .boolean()
+          .optional()
+          .describe(
+            "True only after the user explicitly said yes to these exact terms in this conversation.",
+          ),
+      },
+      annotations: {
+        title: "Decide Quote",
+        ...WRITE_ANNOTATIONS,
+        destructiveHint: true,
+        idempotentHint: true,
+      },
+    },
+    async (input) => {
+      const { caseId, quoteRequestId, quoteId, decision } = input;
+      const detail = await api.GET("/cases/{id}/quote-requests/{quoteRequestId}/quotes/{quoteId}", {
+        params: { path: { id: caseId, quoteRequestId, quoteId } },
+      });
+      if (!detail.data) return apiErrorResult(detail.response.status, detail.error);
+      const quote = detail.data;
+      const how = quote.decision;
+      if (!how?.canDecide) {
+        return quoteDecisionMessage(
+          "This quote cannot be decided here. Share the link so the user can open it.",
+          {
+            link: decision === "accept" ? how?.approvalUrl : how?.declineUrl,
+          },
+        );
+      }
+      // Rule: accepting, and declining a quote that pauses the case, needs the signed-in person; an API key gets the link.
+      // Why: an API key cannot prove a person agreed (DEB-9705 rule 6). The Customer API refuses it too; this saves a call.
+      // Breaks if: the tool sends an accept with an API key, or drops the link the user needs.
+      if (!auth.delegated && (decision === "accept" || how.declinePausesCase)) {
+        return quoteDecisionMessage(
+          "Only a signed-in company admin can do this through an assistant. Share the link so the user can decide in the Creditor app.",
+          { link: decision === "accept" ? how.approvalUrl : how.declineUrl },
+        );
+      }
+      if (decision === "decline" && !input.declineReason) {
+        return validationAnswerError(
+          "Ask the user for their reason for declining, then review again.",
+        );
+      }
+      if (!auth.delegated && !input.userEmail) {
+        return validationAnswerError(
+          "Name the team member declining with userEmail (from list_team_members).",
+        );
+      }
+      const wording = decision === "accept" ? how.acceptWording : how.declineWording;
+      const body = {
+        termsFingerprint: quote.termsFingerprint ?? "",
+        declineReason: decision === "decline" ? input.declineReason : undefined,
+        declineComment: decision === "decline" ? input.declineComment : undefined,
+        userEmail: input.userEmail,
+        confirmation: auth.delegated
+          ? { confirmed: true, version: how.confirmationVersion, wording }
+          : undefined,
+      };
+      // Rule: a decision is sent only with a review this MCP issued for the same credential, quote, decision, terms and wording.
+      // Why: the person said yes to what they were shown; changed terms or input need a new review (DEB-9710).
+      // Breaks if: the review makes a POST, the fingerprint is taken from the caller unchecked, or the key omits the terms.
+      const credential = auth.delegated
+        ? auth.headers.Authorization?.split(".")[1]
+        : auth.headers.XApiKey;
+      const sign = (nonce: string) =>
+        createHmac("sha256", validationReviewKey)
+          .update(
+            JSON.stringify([
+              "quote",
+              auth.delegated,
+              credential,
+              nonce,
+              caseId,
+              quoteRequestId,
+              quoteId,
+              decision,
+              body,
+            ]),
+          )
+          .digest();
+      if (!input.confirmed) {
+        const nonce = randomUUID();
+        return jsonResult({
+          status: "confirmation_required",
+          message:
+            "Show the user these terms and the consequence" +
+            (auth.delegated ? ", and the sentence they confirm," : "") +
+            " and ask for an explicit yes before sending.",
+          decision,
+          partner: quote.partnerName,
+          quoteStatus: quote.status,
+          agreementType: quote.agreementType,
+          currency: quote.currency,
+          pricing: quote.pricing,
+          phase: quote.phase,
+          offerNature: quote.offerNature,
+          proposedSolution: quote.proposedSolution,
+          feeComments: quote.feeComments,
+          consequence:
+            decision === "accept"
+              ? how.kind === "legal"
+                ? `The case moves to the ${quote.phase} phase with ${quote.partnerName}, the partner already on it, on these terms.`
+                : `${quote.partnerName} gets the case on these terms${quote.phase ? ` (${quote.phase} phase)` : ""}.`
+              : how.declinePausesCase
+                ? "Declining pauses the case until the partner closes or resumes it."
+                : "The quote is declined; the case continues as it is.",
+          confirmationWording: auth.delegated ? wording : undefined,
+          termsFingerprint: quote.termsFingerprint,
+          reviewKey: `${nonce}.${sign(nonce).toString("hex")}`,
+        });
+      }
+      const [nonce, signature, extra] = input.reviewKey?.split(".") ?? [];
+      if (
+        input.termsFingerprint !== quote.termsFingerprint ||
+        extra !== undefined ||
+        !nonce ||
+        !z.string().uuid().safeParse(nonce).success ||
+        !signature ||
+        !/^[0-9a-f]{64}$/.test(signature) ||
+        !timingSafeEqual(Buffer.from(signature, "hex"), sign(nonce))
+      ) {
+        return validationAnswerError(
+          "The quote or the decision changed since the review. Review again and get the user's yes to the current terms.",
+        );
+      }
+      const path =
+        decision === "accept"
+          ? "/cases/{id}/quote-requests/{quoteRequestId}/quotes/{quoteId}/accept"
+          : "/cases/{id}/quote-requests/{quoteRequestId}/quotes/{quoteId}/decline";
+      const { data, error, response } = await api.POST(path, {
+        params: { path: { id: caseId, quoteRequestId, quoteId } },
+        body,
+      });
+      if (data) return jsonResult(data);
+      return apiErrorResult(response.status, error);
+    },
+  );
+}
+
+function quoteDecisionMessage(message: string, extra: Record<string, unknown> = {}) {
+  return jsonResult({ status: "not_sent", message, ...extra });
 }
 
 function validationAnswerError(message: string) {

@@ -55,14 +55,16 @@ describe("tools/list securitySchemes", () => {
       "answer_validation_request",
       "complete_task",
       "create_case",
+      "decide_quote",
       "rate_partner",
       "send_case_message",
       "skip_partner_review",
       "upload_case_file",
     ]);
     assert.ok(byScheme.get("oauth2:read")?.includes("get_contract_status"));
-    assert.equal(byScheme.get("oauth2:read")?.length, 16);
-    assert.equal(tools.length, 26);
+    assert.ok(byScheme.get("oauth2:read")?.includes("list_case_quotes"));
+    assert.equal(byScheme.get("oauth2:read")?.length, 17);
+    assert.equal(tools.length, 28);
   });
 
   it("leaves tools/list as before when off", async () => {
