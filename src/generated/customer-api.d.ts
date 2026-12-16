@@ -4,6 +4,405 @@
  */
 
 export interface paths {
+    "/cases/{id}/closure/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview closing a case
+         * @description Shows what happens if the case is closed now: withdraw at once (the period has ended), send a closure request with a reason, or close it in the portal. Returns what the client may owe, the sentence the person must agree to, and any open closure request. Changes nothing.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewRequest"];
+                };
+            };
+            responses: {
+                /** @description What closing the case would do */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewDto"];
+                    };
+                };
+                /** @description Invalid case ID, details or team member */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description The person has no access to this case */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Case not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/{id}/closure-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a closure request
+         * @description Asks the partner to close the case, with one of the two reasons, after the person agreed to the preview's consent sentence. The case pauses until the partner closes it. Sending again while a request is open returns that request.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestCreateRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestCreateRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestCreateRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestCreateRequest"];
+                };
+            };
+            responses: {
+                /** @description The open closure request */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestReceipt"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestReceipt"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestReceipt"];
+                    };
+                };
+                /** @description Invalid details or team member */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description The person has no access to this case */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Case not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description ClosureConflict: the case changed since the preview */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description ClosurePortalRequired or ClosureUseWithdraw */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw a case after its collection period
+         * @description Closes the case at once, free of charge, when the preview returned path "withdraw". The partner is told to stop all collection. This cannot be undone. Calling it again returns the earlier withdrawal.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawRequest"];
+                };
+            };
+            responses: {
+                /** @description The case is closed */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawReceipt"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawReceipt"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawReceipt"];
+                    };
+                };
+                /** @description Invalid details or team member */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description The person has no access to this case */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Case not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description ClosureConflict: the case changed since the preview */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description ClosureUseRequest or ClosurePortalRequired */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/{id}/closure-requests/{requestId}/response": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a closure request the partner sent
+         * @description Approve the exact Withdrawal Fee the partner offered (needs a signed-in person through a connected assistant), report that the debtor paid you directly, or keep the case open. Sending the same answer again returns it; a different second answer is refused.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    requestId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description The answer */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerReceipt"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerReceipt"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerReceipt"];
+                    };
+                };
+                /** @description Invalid answer or team member */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description The person may not answer this request */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Case not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description ClosureConflict: the request is no longer open or was answered differently */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description PersonRequired or ClosurePortalRequired */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cases": {
         parameters: {
             query?: never;
@@ -438,7 +837,7 @@ export interface paths {
         };
         /**
          * Fetch case by creditor reference
-         * @description Returns case details for the provided creditor reference. The creditor reference is your own unique identifier for the case, as provided when the case was created.
+         * @description Returns case details for the provided creditor reference. The creditor reference is your own unique identifier for the case, as provided when the case was created. For a reference containing `/` or `\`, use the query form and URL-encode the value.
          */
         get: {
             parameters: {
@@ -447,6 +846,71 @@ export interface paths {
                 path: {
                     creditorReference: string;
                 };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Case found */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto"];
+                    };
+                };
+                /** @description Creditor reference missing or empty */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description No case found with this creditor reference */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/by-creditor-reference": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fetch case by creditor reference using a query parameter
+         * @description Returns case details for your own reference as supplied when the case was created. URL-encode the `creditorReference` value. For example, use `?creditorReference=2026%2F001` for `2026/001`.
+         */
+        get: {
+            parameters: {
+                query: {
+                    creditorReference: string;
+                };
+                header?: never;
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
@@ -988,7 +1452,7 @@ export interface paths {
          *     - Maximum file size: 25MB
          *     - Allowed file types: PDF (.pdf), Excel (.xls, .xlsx), CSV (.csv), Text (.TXT), Images (.jpg, .jpeg, .png, .gif)
          *
-         *     The file will be stored securely and associated with the specified case. When the case is waiting for more information and has a collecting partner, Debitura creates a task for that partner to review the response or reuses the open task. The creditor still completes the information request through its solutionUrl.
+         *     The file will be stored securely and associated with the specified case. When the case is waiting for more information and has a collecting partner, Debitura creates a task for that partner to review the response or reuses the open task. Then complete the MoreInfoNeeded task with POST /tasks/{taskId}/complete.
          *
          *     Document type (optional, case-insensitive). Omit it when you do not know it; the file is then stored as not specified.
          *     - OriginalInvoice - Invoice or credit note
@@ -1307,7 +1771,7 @@ export interface paths {
         };
         /**
          * Get quote details
-         * @description Returns complete details for a specific quote including full pricing breakdown.
+         * @description Returns complete details for a specific quote including full pricing breakdown, its termsFingerprint, and `decision`: whether and how it can be accepted or declined through this API (POST …/accept, …/decline), the exact wording a person confirms, and the Creditor app links that open the decision.
          */
         get: {
             parameters: {
@@ -1421,6 +1885,86 @@ export interface paths {
                     };
                 };
                 /** @description Case not found, does not belong to your account, or no collection period exists */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List tasks for a case
+         * @description Returns every open task (action-item) attached to this specific case. Same data as GET /tasks, scoped to one case — use this when you're already working a specific case and want just its outstanding tasks.
+         *
+         *     **Task scope:** use GET /tasks for account-level tasks such as SignContract, account-level AssignBankAccount, and lead-scoped tasks such as SelectQuoteWinner. An AssignBankAccount request for this case appears here.
+         *
+         *     **Note:** the quote-review tasks (IncumbentLegalQuotePending, ReviewQuotes) DO appear here — they are attached to the case — but they are decided on the lead behind it, so they normally carry a `leadId` and their solutionUrl points at that lead rather than this case. On the rare row with no lead recorded, `leadId` is null and solutionUrl falls back to this case's page.
+         *
+         *     Each task carries `category` (setup or case) and `actions`, the API calls that act on it — see GET /tasks.
+         *
+         *     **Filtering:**
+         *     - status (default: Open) — Open or Solved
+         *     - type (repeatable, e.g. ?type=ReplyToChat) — restrict to specific task types
+         *
+         *     No pagination — a single case has few tasks.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    status?: string;
+                    type?: string[];
+                };
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Tasks returned */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"][];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"][];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"][];
+                    };
+                };
+                /** @description ID missing, or invalid status/type filter */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Case not found */
                 404: {
                     headers: {
                         [name: string]: unknown;
@@ -1624,86 +2168,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/cases/{id}/tasks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List tasks for a case
-         * @description Returns every open task (action-item) attached to this specific case. Same data as GET /tasks, scoped to one case — use this when you're already working a specific case and want just its outstanding tasks.
-         *
-         *     **Task scope:** use GET /tasks for account-level tasks such as SignContract, account-level AssignBankAccount, and lead-scoped tasks such as SelectQuoteWinner. An AssignBankAccount request for this case appears here.
-         *
-         *     **Note:** the quote-review tasks (IncumbentLegalQuotePending, ReviewQuotes) DO appear here — they are attached to the case — but they are decided on the lead behind it, so they normally carry a `leadId` and their solutionUrl points at that lead rather than this case. On the rare row with no lead recorded, `leadId` is null and solutionUrl falls back to this case's page.
-         *
-         *     Each task carries `category` (setup or case) and `actions`, the API calls that act on it — see GET /tasks.
-         *
-         *     **Filtering:**
-         *     - status (default: Open) — Open or Solved
-         *     - type (repeatable, e.g. ?type=ReplyToChat) — restrict to specific task types
-         *
-         *     No pagination — a single case has few tasks.
-         */
-        get: {
-            parameters: {
-                query?: {
-                    status?: string;
-                    type?: string[];
-                };
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Tasks returned */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"][];
-                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"][];
-                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Tasks.TaskDto"][];
-                    };
-                };
-                /** @description ID missing, or invalid status/type filter */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
-                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
-                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
-                    };
-                };
-                /** @description Case not found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
-                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
-                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/contracts/debt-collection/status": {
         parameters: {
             query?: never;
@@ -1720,8 +2184,10 @@ export interface paths {
          *     - requiresResigning (boolean) - Whether the contract needs to be re-signed
          *     - invalidationReason (string) - Why re-signing is required (if applicable)
          *       Possible values: None, NewVersion, AdminInvalidated, Other, CreditorNameChanged
-         *     - termsUrl (string, nullable) - URL to download the signed agreement PDF (only when signed=true)
+         *     - termsUrl (string, nullable) - URL to download the signed agreement PDF (signed agreements only, omitted for assistants)
          *     - solutionUrl (string, nullable) - URL to sign or re-sign the agreement (only when action required)
+         *
+         *     - combinedSigningUrl (string, nullable) - Hand this link to an administrator for all pending signatures, including partner powers of attorney and country pricing appendices. Check it even when signed=true.
          *
          *     **Use Case:**
          *     Check this endpoint before creating cases to ensure you have signed the required agreement. If requiresResigning=true, navigate to the solutionUrl to complete the signing process.
@@ -2086,6 +2552,8 @@ export interface paths {
                     amount?: string;
                     /** @description ISO 4217 currency code (e.g. 'EUR', 'USD'). */
                     currencyCode?: string;
+                    /** @description Optional whole days overdue (0–36500). Omit for the base fee. */
+                    daysOverdue?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2724,6 +3192,204 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cases/{id}/quote-requests/{quoteRequestId}/quotes/{quoteId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept a quote
+         * @description Accepts the quote: the partner gets the case on these terms (marketplace), or the case moves to the quoted legal phase with the partner already handling it (legal quote).
+         *
+         *     **Who:** accepting, and declining a Required legal quote (it pauses the case), is only for a signed-in company admin through a connected assistant (MCP), with their explicit confirmation. An API key gets 422 PersonRequired with a `solutionUrl` that opens the decision in the Creditor app. An API key may decline any other quote, naming the team member in `userEmail`.
+         *
+         *     **Confirmation** (connected assistant): `{"confirmed": true, "version": "client-quote-decision-v1", "wording": "<the quote's decision.acceptWording or declineWording>"}`. It is stored with the person, the time and the terms. **termsFingerprint** is the quote's current `termsFingerprint`; if the terms changed since you read them you get 422 QuoteTermsChanged.
+         *
+         *     Only marketplace quotes and the current partner's legal quote are decided here; other quotes return 422 QuoteNotDecidable with the Creditor app link. Repeating a decision that already happened returns the quote unchanged.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    quoteRequestId: string;
+                    quoteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description Quote accepted (or already accepted) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.LeadQuoteDetailDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.LeadQuoteDetailDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.LeadQuoteDetailDto"];
+                    };
+                };
+                /** @description Invalid IDs or body */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description The connected person is not an admin, or another person was named */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Case, quote request or quote not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description PersonRequired, ConfirmationRequired, QuoteTermsChanged, QuoteNoLongerOpen, QuoteNotDecidable or PartnerContractNotValid */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cases/{id}/quote-requests/{quoteRequestId}/quotes/{quoteId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline a quote
+         * @description Declines the quote. `declineReason` is required. Marketplace quotes: Price, Trust, Location, Expertise, Terms or Other. Legal quotes: Price, Timing, ConsideringClosing, MoreInformation or Other. `declineComment` is optional (at most 2,000 characters) and goes to the partner.
+         *
+         *     Declining a legal quote keeps the case with its partner; declining a Required legal quote also pauses the case until the partner closes or resumes it.
+         *
+         *     **Who:** accepting, and declining a Required legal quote (it pauses the case), is only for a signed-in company admin through a connected assistant (MCP), with their explicit confirmation. An API key gets 422 PersonRequired with a `solutionUrl` that opens the decision in the Creditor app. An API key may decline any other quote, naming the team member in `userEmail`.
+         *
+         *     **Confirmation** (connected assistant): `{"confirmed": true, "version": "client-quote-decision-v1", "wording": "<the quote's decision.acceptWording or declineWording>"}`. It is stored with the person, the time and the terms. **termsFingerprint** is the quote's current `termsFingerprint`; if the terms changed since you read them you get 422 QuoteTermsChanged.
+         *
+         *     Only marketplace quotes and the current partner's legal quote are decided here; other quotes return 422 QuoteNotDecidable with the Creditor app link. Repeating a decision that already happened returns the quote unchanged.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                    quoteRequestId: string;
+                    quoteId: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json-patch+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest"];
+                    "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest"];
+                    "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest"];
+                    "application/*+json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest"];
+                };
+            };
+            responses: {
+                /** @description Quote declined (or already declined) */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.LeadQuoteDetailDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.LeadQuoteDetailDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.LeadQuoteDetailDto"];
+                    };
+                };
+                /** @description Invalid IDs, body, reason or userEmail */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description Another person was named through a connected assistant */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Case, quote request or quote not found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+                /** @description PersonRequired, ConfirmationRequired, QuoteTermsChanged, QuoteNoLongerOpen or QuoteNotDecidable */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "application/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                        "text/json": components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Errors.ApiErrorResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tasks": {
         parameters: {
             query?: never;
@@ -2736,11 +3402,11 @@ export interface paths {
          * @description Returns a paginated, account-wide list of every task (action-item) your account currently has — across ALL cases, not just one. Use GET /cases/{id}/tasks instead to scope this to a single case.
          *
          *     **What is a task?**
-         *     A task is something the platform needs YOU to do before a case can proceed — e.g. reply to a chat message, sign a contract, or assign a bank account for payouts. Tasks auto-resolve when the underlying condition clears (for example, once you reply to the case's chat, the ReplyToChat task disappears on its own) — this is a live work queue, not an append-only log. Poll it, don't assume a task you've seen before is still open.
+         *     A task is something the platform needs YOU to do before a case can proceed — e.g. reply to a chat message, sign a contract, or assign a bank account for payouts. Tasks auto-resolve when the underlying condition clears (for example, once you reply to the case's chat, the ReplyToChat task disappears on its own) — this is a live work queue, not an append-only log; don't assume a task you've seen before is still open. Subscribe to the task.created and task.solved webhooks instead of polling.
          *
          *     **Every task has a solutionUrl** — an absolute link that opens the relevant page in the Creditor app.
          *
-         *     **Some tasks also have an `action`** — a machine-readable hint for the API call that resolves the task. A ReplyToChat task for the current conversation can link to POST /cases/{caseId}/chats. Use solutionUrl to reply in an earlier conversation. ClientInputRequired and MoreInfoNeeded return `action: null`. Use solutionUrl to open the request and mark it done in the Creditor app.
+         *     **Some tasks also have an `action`** — a machine-readable hint for the API call that resolves the task. A ReplyToChat task for the current conversation can link to POST /cases/{caseId}/chats. Use solutionUrl to reply in an earlier conversation. Other types return `action: null`; use `actions` instead, which lists every call, including POST /tasks/{taskId}/complete for ClientInputRequired and MoreInfoNeeded.
          *
          *     **Some tasks also carry a `leadId`** — the lead the task is decided on. The quote-review tasks both mean a quote is waiting on YOUR decision: IncumbentLegalQuotePending — the partner already on the case has sent a legal-offer quote for you to approve or decline; ReviewQuotes — one or more quotes have arrived on the case's lead and you must choose how to proceed. The two never appear together on the same lead. Both are attached to a case, so they return `caseId` AND `leadId`, and their solutionUrl points at the lead rather than the case. The older SelectQuoteWinner task also carries a `leadId`, but is attached to the lead itself — so it has no `caseId` and never appears under GET /cases/{id}/tasks.
          *
@@ -4337,11 +5003,10 @@ export interface components {
             resolutionArea?: string | null;
             description?: string | null;
         };
-        "Debitura.Domain.Services.CaseValidation.CaseValidationStatusDto": {
-            needsInfo?: boolean;
-            /** Format: date-time */
-            creditorRespondedAt?: string | null;
-            items?: components["schemas"]["Debitura.Domain.Services.CaseValidation.CaseValidationItemDto"][] | null;
+        "Debitura.Domain.Services.Leads.IncumbentQuoteConfirmation": {
+            confirmed?: boolean;
+            version?: string | null;
+            wording?: string | null;
         };
         /** @description Safe, additive metadata for a monetary admission refusal. Recheck preview after changing the claim. */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.AdmissionMinimumDto": {
@@ -5437,6 +6102,9 @@ export interface components {
             name?: string | null;
         };
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.TimelineItemDto": {
+            /** Format: uuid */
+            noteId?: string | null;
+            visibility?: string | null;
             /** Format: date-time */
             date?: string;
             type: string | null;
@@ -5675,6 +6343,13 @@ export interface components {
             dateCreated?: string;
             /** Format: date-time */
             dateUpdated?: string | null;
+            /** @description The case phase this quote offers to work in (Pre-legal / Legal / Enforcement). Null = unspecified. */
+            phase?: string | null;
+            /** @description Recommendation or Required: declining a Required legal quote pauses the case. Null = unspecified. */
+            offerNature?: string | null;
+            /** @description Changes whenever a term shown to the person changes; send it with an accept or decline. */
+            termsFingerprint?: string | null;
+            decision?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionDto"];
         };
         /** @description V1 Lead Quote DTO for external customer APIs (summary view) */
         "Debitura.Web.ExternalApi.Contracts.V1.Leads.LeadQuoteDto": {
@@ -5706,6 +6381,8 @@ export interface components {
             currency: string | null;
             /** Format: date-time */
             dateCreated?: string;
+            /** @description Changes whenever a term shown to the person changes; send it with an accept or decline. */
+            termsFingerprint?: string | null;
         };
         /** @description V1 Lead Quote list response for external customer APIs */
         "Debitura.Web.ExternalApi.Contracts.V1.Leads.LeadQuoteListDto": {
@@ -5725,6 +6402,37 @@ export interface components {
             hybridEstimate?: number | null;
             /** Format: double */
             costProcessMisc?: number;
+        };
+        /** @description How this quote can be decided through the API, and the exact words the person confirms. */
+        "Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionDto": {
+            /** @description True when the quote is pending and can be accepted or declined through the API. */
+            canDecide?: boolean;
+            /** @description `marketplace`, `legal`, or `portalOnly` (decided in the Creditor app only). */
+            kind: string | null;
+            /** @description True when declining pauses the case (a Required legal quote); only a signed-in person may then decline. */
+            declinePausesCase?: boolean;
+            /** @description The confirmation version to send with a decision made through a connected assistant. */
+            confirmationVersion?: string | null;
+            /** @description The exact sentence the person confirms to accept. */
+            acceptWording: string | null;
+            /** @description The exact sentence the person confirms to decline. */
+            declineWording: string | null;
+            /** @description Opens this quote's approve dialog in the Creditor app. */
+            approvalUrl: string | null;
+            /** @description Opens this quote's decline dialog in the Creditor app. */
+            declineUrl: string | null;
+        };
+        /** @description Body of POST …/quotes/{quoteId}/accept and …/decline. */
+        "Debitura.Web.ExternalApi.Contracts.V1.Leads.QuoteDecisionRequest": {
+            /** @description The `termsFingerprint` of the quote as it was shown to the person. */
+            termsFingerprint: string;
+            confirmation?: components["schemas"]["Debitura.Domain.Services.Leads.IncumbentQuoteConfirmation"];
+            /** @description With an API key (decline only): the team member doing it. Through an assistant it is the connected person. */
+            userEmail?: string | null;
+            /** @description Decline only: the reason (see the endpoint description for the allowed values). */
+            declineReason?: string | null;
+            /** @description Decline only: an optional comment to the partner. */
+            declineComment?: string | null;
         };
         /** @description Stable v1 pagination metadata shared by public list responses. */
         "Debitura.Web.ExternalApi.Contracts.V1.PageData": {
@@ -5808,7 +6516,7 @@ export interface components {
              *     Relative to the API's base URL.
              */
             path?: string | null;
-            /** @description What the call does: `reply`, `uploadFile`, `complete`, `skip` or `rate`. */
+            /** @description What the call does: `reply`, `uploadFile`, `complete`, `skip`, `rate` or `answerValidationRequest`. */
             kind?: string | null;
             /**
              * @description True when only a signed-in person, through a connected assistant (MCP), may make the call. A plain API key
@@ -5943,6 +6651,224 @@ export interface components {
             lastName?: string | null;
             email: string | null;
         };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerReceipt": {
+            /** Format: uuid */
+            requestId: string;
+            /** @description approve, paidDirectly or keepOpen */
+            response: string;
+            closed: boolean;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureAnswerRequest": {
+            /** @description `approve`, `paidDirectly` or `keepOpen`. */
+            response: string;
+            /**
+             * Format: double
+             * @description With `approve`: the exact offered amount.
+             */
+            amount?: number | null;
+            /**
+             * Format: double
+             * @description With `paidDirectly`: the full outstanding amount.
+             */
+            reportedAmount?: number | null;
+            /** @description With `paidDirectly`: the payment date, `YYYY-MM-DD`. */
+            reportedDate?: string | null;
+            /** @description True with `approve` and `paidDirectly` once the person agreed; leave out with `keepOpen`. */
+            understandFees?: boolean;
+            /** @description Required with an API key: the team member answering. */
+            userEmail?: string | null;
+        };
+        /** @description How the close resolved a closure request. */
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureOutcomeDto": {
+            /** Format: uuid */
+            requestId: string;
+            /** @description feeInvoiced, feeWaived or closedWithoutFee */
+            kind: string;
+            /** Format: double */
+            feeAmount?: number | null;
+            currencyCode?: string | null;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePendingRequestDto": {
+            /** Format: uuid */
+            id: string;
+            /** @description client, managingPartner or partner */
+            startedBy: string;
+            /** Format: date-time */
+            requestedAt: string;
+            /** @description paidDirectly or noLongerWanted; empty on older requests */
+            reasonType?: string | null;
+            /**
+             * Format: double
+             * @description The exact Withdrawal Fee the partner asks you to approve (partner-started requests only)
+             */
+            offeredFeeAmount?: number | null;
+            answered: boolean;
+            /** @description True when you can answer it with POST /cases/{id}/closure-requests/{requestId}/response */
+            canAnswer: boolean;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewDto": {
+            /** @description `withdraw`, `request`, `portal` or `closed`. */
+            path: string;
+            /** @description Why the case must be closed in the portal: `noPartner`, `notActive` or `requestsUnavailable`. */
+            portalReason?: string | null;
+            portalUrl?: string | null;
+            /** @description The reasons you may give with `path: "request"`. */
+            reasons: string[];
+            /** @description The sentence the person must agree to before sending. Show it word for word. */
+            consent?: string | null;
+            /** @description The text the partner receives. */
+            message?: string | null;
+            /** @description What the client may owe, in words, as the portal shows it. */
+            feeLine?: string | null;
+            /**
+             * Format: double
+             * @description The most the client may owe (excl. VAT), when it can be calculated.
+             */
+            feeCeiling?: number | null;
+            /** Format: double */
+            successFeeRate?: number | null;
+            /** Format: double */
+            claimBasis: number;
+            /** Format: double */
+            knownAdditionalFees: number;
+            /** Format: double */
+            alreadyEarned?: number | null;
+            /** Format: double */
+            outstandingAmount: number;
+            currencyCode: string;
+            /** Format: date-time */
+            periodEndDate?: string | null;
+            /** Format: int32 */
+            daysRemaining?: number | null;
+            recipient: string;
+            /** @description Send this back unchanged; it binds what the person reviewed. */
+            previewVersion: string;
+            pendingRequest?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePendingRequestDto"];
+            /**
+             * @description Which terms decide what the client may owe: `standard` (the SDCA, fee calculable), `acceptedQuote`,
+             *     `customTerms`, `legal`, `noPeriod`, `periodEnded` or `unavailable`.
+             */
+            termsBasis?: string | null;
+            closureOutcome?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureOutcomeDto"];
+        };
+        /** @description The reason and payment report to preview. Leave everything out to see which path applies. */
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewRequest": {
+            /** @description `paidDirectly` or `noLongerWanted`. */
+            reasonType?: string | null;
+            /**
+             * Format: double
+             * @description With `paidDirectly`: the full outstanding amount, as a JSON number with at most two decimals.
+             */
+            reportedAmount?: number | null;
+            /** @description With `paidDirectly`: the payment date, `YYYY-MM-DD`, not in the future. */
+            reportedDate?: string | null;
+            /** @description Anything to add for the partner. At most 2,000 characters. */
+            reason?: string | null;
+            /** @description Required with an API key: the team member closing the case. A connected assistant acts as the connected person. */
+            userEmail?: string | null;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestCreateRequest": {
+            /** @description `paidDirectly` or `noLongerWanted`. */
+            reasonType?: string | null;
+            /**
+             * Format: double
+             * @description With `paidDirectly`: the full outstanding amount, as a JSON number with at most two decimals.
+             */
+            reportedAmount?: number | null;
+            /** @description With `paidDirectly`: the payment date, `YYYY-MM-DD`, not in the future. */
+            reportedDate?: string | null;
+            /** @description Anything to add for the partner. At most 2,000 characters. */
+            reason?: string | null;
+            /** @description Required with an API key: the team member closing the case. A connected assistant acts as the connected person. */
+            userEmail?: string | null;
+            /** @description The `previewVersion` from the preview the person reviewed. */
+            previewVersion: string;
+            /** @description True when the person agreed to the preview's `consent` sentence. */
+            understandFees?: boolean;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosureRequestReceipt": {
+            /** Format: uuid */
+            requestId: string;
+            /** Format: date-time */
+            requestedAt: string;
+            status: string;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationAdminReplyInput": {
+            /** Format: uuid */
+            adminRequestId: string;
+            body: string;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationEditInput": {
+            resolutionArea: string;
+            field: string;
+            value: string;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationExplanationInput": {
+            resolutionArea: string;
+            body: string;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseQuestion": {
+            /** Format: uuid */
+            id: string;
+            body: string;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt": {
+            /** Format: uuid */
+            responseId: string;
+            /** Format: uuid */
+            runId: string;
+            replayed: boolean;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest": {
+            /** Format: uuid */
+            expectedRunId: string;
+            userEmail?: string | null;
+            edits?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationEditInput"][] | null;
+            explanations?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationExplanationInput"][] | null;
+            adminRequestReplies?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationAdminReplyInput"][] | null;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequestDetail": {
+            /** Format: uuid */
+            expectedRunId: string;
+            solutionUrl: string;
+            adminRequest?: {
+                /** Format: uuid */
+                id: string;
+                body: string;
+            } | null;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawReceipt": {
+            status: string;
+            /** Format: date-time */
+            closedAt: string;
+            partnerNotified: boolean;
+            /** @description True when an earlier call already withdrew the case; nothing was done again */
+            replayed: boolean;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseWithdrawRequest": {
+            /** @description The `previewVersion` from the preview that returned `path: "withdraw"`. */
+            previewVersion: string;
+            /** @description True when the person confirmed that the case closes now. */
+            confirmWithdrawal?: boolean;
+            /** @description Required with an API key: the team member withdrawing the case. */
+            userEmail?: string | null;
+        };
+        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto": {
+            needsInfo?: boolean;
+            /** Format: date-time */
+            creditorRespondedAt?: string | null;
+            items?: components["schemas"]["Debitura.Domain.Services.CaseValidation.CaseValidationItemDto"][] | null;
+            responseRequest?: {
+                /** Format: uuid */
+                expectedRunId: string;
+                solutionUrl: string;
+                adminRequest?: {
+                    /** Format: uuid */
+                    id: string;
+                    body: string;
+                } | null;
+            } | null;
+        };
         /**
          * @description Request for checking case eligibility and getting partner/PoA status.
          * @example {
@@ -6025,6 +6951,8 @@ export interface components {
             invalidationReason?: string | null;
             termsUrl?: string | null;
             solutionUrl?: string | null;
+            /** @description One administrator link for all pending debt collection agreements. Null when no signatures are due. */
+            combinedSigningUrl?: string | null;
         };
         /**
          * @description General coverage estimate for a claim, answered without an API key. The same estimate as Debitura's public
@@ -6062,6 +6990,11 @@ export interface components {
              *     A statement about the market, independent of the claim amount. Null when it cannot be determined.
              */
             marketMinimumAmount?: number | null;
+            /**
+             * Format: double
+             * @description Estimated standard success fee for a new client in percentage points. Base only when age is omitted.
+             */
+            standardFeePercentage?: number | null;
             /**
              * Format: double
              * @description The minimum this claim would have to reach to be admitted, in CurrencyCode. Null when no extra floor applies.
@@ -6286,62 +7219,6 @@ export interface components {
             instance?: string | null;
         } & {
             [key: string]: unknown;
-        };
-        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CustomerCaseValidationStatusDto": {
-            needsInfo?: boolean;
-            /** Format: date-time */
-            creditorRespondedAt?: string | null;
-            items?: components["schemas"]["Debitura.Domain.Services.CaseValidation.CaseValidationItemDto"][] | null;
-            responseRequest?: {
-                /** Format: uuid */
-                expectedRunId: string;
-                solutionUrl: string;
-                adminRequest?: {
-                    /** Format: uuid */
-                    id: string;
-                    body: string;
-                } | null;
-            } | null;
-        };
-        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequestDetail": {
-            /** Format: uuid */
-            expectedRunId?: string;
-            solutionUrl?: string | null;
-            adminRequest?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseQuestion"];
-        };
-        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseQuestion": {
-            /** Format: uuid */
-            id?: string;
-            body?: string | null;
-        };
-        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseRequest": {
-            /** Format: uuid */
-            expectedRunId: string;
-            userEmail?: string | null;
-            edits?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationEditInput"][] | null;
-            explanations?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationExplanationInput"][] | null;
-            adminRequestReplies?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationAdminReplyInput"][] | null;
-        };
-        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationEditInput": {
-            resolutionArea: string;
-            field: string;
-            value: string;
-        };
-        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationExplanationInput": {
-            resolutionArea: string;
-            body: string;
-        };
-        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationAdminReplyInput": {
-            /** Format: uuid */
-            adminRequestId: string;
-            body: string;
-        };
-        "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseValidationResponseReceipt": {
-            /** Format: uuid */
-            responseId: string;
-            /** Format: uuid */
-            runId: string;
-            replayed: boolean;
         };
     };
     responses: never;
