@@ -60,8 +60,9 @@ describe("tools/list securitySchemes", () => {
       "skip_partner_review",
       "upload_case_file",
     ]);
-    assert.equal(byScheme.get("oauth2:read")?.length, 15);
-    assert.equal(tools.length, 25);
+    assert.ok(byScheme.get("oauth2:read")?.includes("get_contract_status"));
+    assert.equal(byScheme.get("oauth2:read")?.length, 16);
+    assert.equal(tools.length, 26);
   });
 
   it("leaves tools/list as before when off", async () => {

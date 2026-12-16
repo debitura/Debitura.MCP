@@ -44,6 +44,7 @@ handle the cases, and you only pay when money is recovered.
 | `get_case_activity`        | Case timeline — what has happened so far (returns `{ items, currentEngagementPhase }`) |
 | `get_case_messages`        | Read the chat with the collection partner                                              |
 | `get_case_payments`        | Money recovered on a case                                                              |
+| `get_contract_status`      | Account agreement status and one link for an administrator to sign pending contracts   |
 | `get_case_contract_status` | Which contracts are signed / blocking a case                                           |
 | `get_case_tasks`           | Open tasks (action-items) for one case                                                 |
 | `list_case_files`          | List documents attached to a case, with time-limited download URLs                     |

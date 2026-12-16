@@ -308,6 +308,38 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
   );
 
   server.registerTool(
+    "get_contract_status",
+    {
+      title: "Get Account Contract Status",
+      description:
+        "Check the company's standard agreement. Give a company administrator combinedSigningUrl " +
+        "for all pending signatures, even when signed is true. Only a person can sign. " +
+        "Use get_case_contract_status for one case.",
+      inputSchema: {},
+      annotations: { title: "Get Account Contract Status", ...READ_ANNOTATIONS },
+    },
+    async () => {
+      const { data, error, response } = await api.GET("/contracts/debt-collection/status");
+      if (!data) return apiErrorResult(response.status, error);
+      // Rule: only share status and signing navigation with the assistant.
+      // Why: API key responses may include a private signed PDF link.
+      // Breaks if: the raw response or unrecognized fields reach tool output.
+      const status = z
+        .object({
+          signed: z.boolean(),
+          requiresResigning: z.boolean(),
+          invalidationReason: z.string().nullish(),
+          solutionUrl: z.string().url().nullish(),
+          combinedSigningUrl: z.string().url().nullish(),
+        })
+        .safeParse(data);
+      if (!status.success)
+        return { ...textResult("Could not read contract status."), isError: true };
+      return jsonResult(status.data);
+    },
+  );
+
+  server.registerTool(
     "get_case_contract_status",
     {
       title: "Get Case Contract Status",
