@@ -319,18 +319,19 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
       annotations: { title: "Get Account Contract Status", ...READ_ANNOTATIONS },
     },
     async () => {
-      const { data, error, response } = await api.GET("/contracts/debt-collection/status");
-      if (!data) return apiErrorResult(response.status, error);
+      const { data, response } = await api.GET("/contracts/debt-collection/status");
+      if (!data) return apiErrorResult(response.status, undefined);
       // Rule: only share status and signing navigation with the assistant.
       // Why: API key responses may include a private signed PDF link.
       // Breaks if: the raw response or unrecognized fields reach tool output.
+      const navigation = z.string().url().regex(/^https?:\/\//i).nullish();
       const status = z
         .object({
           signed: z.boolean(),
           requiresResigning: z.boolean(),
           invalidationReason: z.string().nullish(),
-          solutionUrl: z.string().url().nullish(),
-          combinedSigningUrl: z.string().url().nullish(),
+          solutionUrl: navigation,
+          combinedSigningUrl: navigation,
         })
         .safeParse(data);
       if (!status.success)
