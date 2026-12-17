@@ -7,12 +7,13 @@
 
 **The MCP server for cross-border B2B debt collection.** Connect Claude or any
 MCP-compatible assistant to [Debitura](https://www.debitura.com) and manage international debt
-recovery from your AI assistant: check coverage and pricing, follow your cases, read partner
-conversations and submit new collection cases. Vetted local collection partners in 180 countries
-handle the cases, and you only pay when money is recovered.
+recovery from your AI assistant: check coverage and pricing, submit new cases, follow them, talk to
+your collection partner, and do the day-to-day work on a case: tasks, Debitura's questions, partner
+quotes, partner ratings and closing a case at the end of its collection period. Vetted local
+collection partners in 180 countries handle the cases, and you only pay when money is recovered.
 
 - **Endpoint:** `https://mcp.debitura.com/mcp` (streamable HTTP)
-- **Sign in with Debitura (OAuth):** in Claude and Claude Code, add the endpoint URL and sign in
+- **Sign in with Debitura (OAuth):** in ChatGPT, Claude and Claude Code, add the endpoint URL and sign in
   when your assistant asks. No API key needed.
 - **Or use an API key:** in any other client that can send a request header, send your Debitura
   API key in the `XApiKey` header
@@ -22,9 +23,31 @@ handle the cases, and you only pay when money is recovered.
 - **Connector page:** [debitura.com/integration/mcp-server](https://www.debitura.com/integration/mcp-server)
 - **API docs:** [docs.debitura.com](https://docs.debitura.com) (the Customer API these tools use)
 
+## What you can do
+
+Ask in plain words. Before the assistant submits a case, answers Debitura, decides on a quote or
+closes a case, it shows you what will happen and waits for your yes.
+
+| You want to                                    | Tools                                                                                     |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Check a country and the fee before signing up  | `check_coverage`, `explain_process`, `start_case_link`                                    |
+| See where your cases stand                     | `get_account_summary`, `list_cases`, `get_case`, `get_case_activity`, `get_case_payments` |
+| Submit a new case                              | `preview_case`, then `create_case`                                                        |
+| Add and read documents                         | `upload_case_file`, `list_case_files`                                                     |
+| Talk to your collection partner                | `get_case_messages`, `send_case_message`, `list_team_members`                             |
+| Clear your to-do list                          | `list_tasks`, `get_case_tasks`, `get_task`, `complete_task`                               |
+| Answer Debitura's questions about a case       | `get_case_validation`, `answer_validation_request`                                        |
+| Accept or decline a partner's quote            | `list_case_quotes`, `decide_quote`                                                        |
+| Rate the partner after a case closes, or skip  | `rate_partner`, `skip_partner_review`                                                     |
+| Close a case whose collection period has ended | `close_case`                                                                              |
+| See what is still unsigned                     | `get_contract_status`, `get_case_contract_status`                                         |
+
+Signing contracts, choosing a payout bank account and identity checks stay with a person in the
+Debitura app: the assistant tells you what is missing and gives you the link.
+
 ## Tools
 
-19 tools. Three work without signing in; the other 16 act on your Debitura account.
+29 tools: 3 work without signing in, 17 read your Debitura account and 9 make changes to it.
 
 ### No sign-in needed
 
@@ -47,6 +70,9 @@ handle the cases, and you only pay when money is recovered.
 | `get_contract_status`      | Account agreement status and one link for an administrator to sign pending contracts   |
 | `get_case_contract_status` | Which contracts are signed / blocking a case                                           |
 | `get_case_tasks`           | Open tasks (action-items) for one case                                                 |
+| `get_task`                 | One task, open or solved, with what can be done on it and its link                     |
+| `get_case_validation`      | Debitura's validation status and open question on a case                               |
+| `list_case_quotes`         | A case's quote requests and every partner quote, with terms and fees                   |
 | `list_case_files`          | List documents attached to a case, with time-limited download URLs                     |
 | `get_account_summary`      | Case counts per lifecycle stage — a quick portfolio overview                           |
 | `list_tasks`               | Every open task (action-item) across your account, with solutionUrl + resolving action |
@@ -55,16 +81,28 @@ handle the cases, and you only pay when money is recovered.
 
 ### Write
 
-| Tool                | What it does                                                                                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `create_case`       | Submit a collection case. Instructs the assistant to preview first and get explicit user confirmation, then submits idempotently (auto `Idempotency-Key`, safe retries, no duplicate cases) |
-| `upload_case_file`  | Attach documents to a case (invoice copies, contracts — max 25 MB)                                                                                                                          |
-| `send_case_message` | Message the collection partner on a case, attributed to a named team member                                                                                                                 |
+| Tool                        | What it does                                                                                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_case`               | Submit a collection case. Instructs the assistant to preview first and get explicit user confirmation, then submits idempotently (auto `Idempotency-Key`, safe retries, no duplicate cases) |
+| `upload_case_file`          | Attach documents to a case (invoice copies, contracts — max 25 MB)                                                                                                                          |
+| `send_case_message`         | Message the collection partner on a case, attributed to a named team member                                                                                                                 |
+| `complete_task`             | Mark a task done, as "Mark as done" in the app: a chat that needs no reply, a partner request that is done, or information you have sent                                                    |
+| `skip_partner_review`       | Skip rating the partner on a closed case                                                                                                                                                    |
+| `rate_partner`              | Rate the partner on a closed case with your own scores. Needs sign-in with Debitura; an API key gets `PersonRequired`                                                                       |
+| `answer_validation_request` | Answer Debitura's question about a case. Review, then confirm                                                                                                                               |
+| `decide_quote`              | Accept or decline a partner's quote. Review, then confirm. Accepting needs a signed-in company admin; with an API key it returns a link to the app                                          |
+| `close_case`                | Close a case free of charge after its collection period has ended. Review, then confirm. Any other case gets a link to the app                                                              |
 
-Every tool carries MCP annotations (`readOnlyHint` / `destructiveHint`); the write tools are marked
-destructive. `create_case` is a legal/financial action: its tool description tells the assistant to
-run `preview_case` and get the user's explicit confirmation before submitting. Whether your MCP
-client also asks before running a tool depends on the client and its settings.
+Every tool carries MCP annotations (`readOnlyHint` / `destructiveHint`). The write tools are marked
+destructive, except `complete_task`, `skip_partner_review` and `rate_partner`, which change only your
+own task list. `create_case` is a legal/financial action: its tool description tells the assistant to
+run `preview_case` and get the user's explicit confirmation before submitting.
+
+**Review, then confirm.** `answer_validation_request`, `decide_quote` and `close_case` take two calls.
+The first changes nothing: it returns what will happen and a `reviewKey`. The assistant shows that to
+you and asks for your yes. The second call repeats the same input with the `reviewKey` and
+`confirmed: true`; a changed input is refused. Whether your MCP client also asks before running a tool
+depends on the client and its settings.
 
 ## Distribution
 
@@ -144,6 +182,10 @@ Ask your assistant: _"Ping Debitura"_ → you should see `✓ Connected as {your
 - _"What would it cost to collect a €12,000 B2B debt in Germany?"_
 - _"Any new messages from collection partners this week?"_
 - _"Submit a collection case against Acme GmbH in Berlin for invoice 2026-014, €8,400, due 1 March."_
+- _"What do I need to do on my cases this week?"_
+- _"Debitura has a question about the Acme case. Help me answer it."_
+- _"Show me the legal quote on the Acme case and what happens if I decline."_
+- _"The Acme case's collection period is over. Close it."_
 
 ## Security
 
