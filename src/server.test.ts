@@ -52,7 +52,6 @@ describe("tools/list securitySchemes", () => {
       "start_case_link",
     ]);
     assert.deepEqual(byScheme.get("oauth2:write")?.sort(), [
-      "answer_closure_request",
       "answer_validation_request",
       "close_case",
       "complete_task",
@@ -66,7 +65,7 @@ describe("tools/list securitySchemes", () => {
     assert.ok(byScheme.get("oauth2:read")?.includes("get_contract_status"));
     assert.ok(byScheme.get("oauth2:read")?.includes("list_case_quotes"));
     assert.equal(byScheme.get("oauth2:read")?.length, 17);
-    assert.equal(tools.length, 30);
+    assert.equal(tools.length, 29);
   });
 
   it("leaves tools/list as before when off", async () => {
@@ -124,4 +123,64 @@ it("binds a validation review to its payload and connection, and reuses the subm
   assert.ok(!(await call("first", confirmed)).isError);
   assert.equal(keys.length, 2);
   assert.equal(keys[0], keys[1]);
+});
+
+// RULE (DEB-9709, Lars 2026-12-17): until the Withdrawal Fee launches, close_case offers only the free withdrawal.
+// A closure-request path becomes the portal link and no fee figure reaches the assistant.
+it("close_case sends closure requests to the portal and passes no fee figures", async () => {
+  const posted: string[] = [];
+  const preview = (path: string) => ({
+    path,
+    portalUrl: path === "portal" ? "https://app.example.invalid/case" : null,
+    consent:
+      path === "withdraw"
+        ? "Withdraw now"
+        : "I accept a Withdrawal Fee of up to 100.00 EUR excl. VAT",
+    message: "Withdrawal Fee: up to 100.00 EUR",
+    feeLine: "Withdrawal Fee: up to 100.00 EUR",
+    feeCeiling: 100,
+    alreadyEarned: 0,
+    previewVersion: "AB12",
+    currencyCode: "EUR",
+  });
+  let path = "request";
+  const api = {
+    POST: async (route: string) => {
+      posted.push(route);
+      return route.endsWith("/preview")
+        ? { data: preview(path) }
+        : { data: { status: "closed", closedAt: "2026-12-17T10:00:00Z" } };
+    },
+  } as unknown as CustomerApiClient;
+  async function call(args: Record<string, unknown>) {
+    const server = new McpServer({ name: "test", version: "1.0.0" });
+    registerWriteTools(server, api, apiKeyAuth("synthetic"));
+    const client = new Client({ name: "test", version: "1.0.0" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(a);
+    await client.connect(b);
+    try {
+      const result = await client.callTool({ name: "close_case", arguments: args });
+      return (result.content as Array<{ text: string }>)[0]!.text;
+    } finally {
+      await Promise.allSettled([client.close(), server.close()]);
+    }
+  }
+  const base = {
+    caseId: "7b976753-d5ef-49e3-8ae6-c27d2fe98672",
+    userEmail: "fixture@example.invalid",
+  };
+
+  const onRequest = await call(base);
+  assert.equal(JSON.parse(onRequest).path, "portal");
+  assert.doesNotMatch(onRequest, /Withdrawal Fee|feeCeiling|alreadyEarned|feeLine/);
+
+  path = "withdraw";
+  const review = JSON.parse(await call(base));
+  assert.equal(review.status, "confirmation_required");
+  assert.equal(review.consent, "Withdraw now");
+  assert.equal(review.feeCeiling, undefined);
+  await call({ ...base, reviewKey: review.reviewKey, confirmed: true });
+  assert.ok(posted.includes("/cases/{id}/withdraw"));
+  assert.ok(!posted.includes("/cases/{id}/closure-requests"));
 });
