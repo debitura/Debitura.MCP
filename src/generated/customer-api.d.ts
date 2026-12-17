@@ -4971,6 +4971,41 @@ export interface components {
             /** Format: int32 */
             readonly totalPages?: number;
         };
+        "Debitura.Domain.Model.Receiveables.InvoiceEconomics.FeeLine": {
+            /** Format: uuid */
+            id?: string;
+            category?: string | null;
+            /** Format: double */
+            amount?: number;
+            /** Format: date-time */
+            effectiveDate?: string | null;
+            /** Format: date-time */
+            recordedAt?: string;
+            source?: string | null;
+            /** Format: uuid */
+            firmId?: string | null;
+            /** Format: uuid */
+            changeId?: string | null;
+            /** Format: uuid */
+            creditsLineId?: string | null;
+            /** Format: uuid */
+            replacesLineId?: string | null;
+            /** Format: date-time */
+            from?: string | null;
+            /** Format: date-time */
+            to?: string | null;
+            /** Format: double */
+            remaining?: number | null;
+            editable?: boolean;
+            details?: components["schemas"]["Debitura.Domain.Model.Receiveables.InvoiceEconomics.LineDetails"];
+        };
+        "Debitura.Domain.Model.Receiveables.InvoiceEconomics.LineDetails": {
+            /** Format: int32 */
+            actorId?: number | null;
+            /** Format: int32 */
+            impersonatorId?: number | null;
+            reason?: string | null;
+        };
         "Debitura.Domain.Model.Webhooks.Dtos.CreateWebhookRequest": {
             /** Format: uri */
             url: string;
@@ -5367,6 +5402,7 @@ export interface components {
         };
         /** @description V1 Invoice DTO for external partner APIs */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto": {
+            feeLines?: components["schemas"]["Debitura.Domain.Model.Receiveables.InvoiceEconomics.FeeLine"][] | null;
             /** Format: uuid */
             id?: string;
             /** Format: date-time */
@@ -6411,6 +6447,11 @@ export interface components {
             kind: string | null;
             /** @description True when declining pauses the case (a Required legal quote); only a signed-in person may then decline. */
             declinePausesCase?: boolean;
+            /**
+             * @description True when declining closes the quote request and the case: a marketplace quote that is the last one still open after
+             *     the partners finished quoting.
+             */
+            declineClosesCase?: boolean;
             /** @description The confirmation version to send with a decision made through a connected assistant. */
             confirmationVersion?: string | null;
             /** @description The exact sentence the person confirms to accept. */

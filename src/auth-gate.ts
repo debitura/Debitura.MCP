@@ -84,6 +84,8 @@ export const DISCOVERY_SENTINEL_KEY = "discovery-no-auth";
  */
 export const WRITE_TOOL_NAMES = new Set([
   "answer_validation_request",
+  "answer_closure_request",
+  "close_case",
   "create_case",
   "upload_case_file",
   "send_case_message",
