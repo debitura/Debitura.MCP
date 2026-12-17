@@ -6117,6 +6117,98 @@
         },
         "additionalProperties": false
       },
+      "Debitura.Domain.Model.Receiveables.InvoiceEconomics.FeeLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "effectiveDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "firmId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "changeId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "creditsLineId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "replacesLineId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "remaining": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "editable": {
+            "type": "boolean"
+          },
+          "details": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.InvoiceEconomics.LineDetails"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Domain.Model.Receiveables.InvoiceEconomics.LineDetails": {
+        "type": "object",
+        "properties": {
+          "actorId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "impersonatorId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Debitura.Domain.Model.Webhooks.Dtos.CreateWebhookRequest": {
         "required": [
           "events",
@@ -6810,6 +6902,13 @@
       "Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto": {
         "type": "object",
         "properties": {
+          "feeLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.InvoiceEconomics.FeeLine"
+            },
+            "nullable": true
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -8411,6 +8510,10 @@
           "declinePausesCase": {
             "type": "boolean",
             "description": "True when declining pauses the case (a Required legal quote); only a signed-in person may then decline."
+          },
+          "declineClosesCase": {
+            "type": "boolean",
+            "description": "True when declining closes the quote request and the case: a marketplace quote that is the last one still open after\nthe partners finished quoting."
           },
           "confirmationVersion": {
             "type": "string",

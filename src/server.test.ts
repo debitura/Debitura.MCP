@@ -52,7 +52,9 @@ describe("tools/list securitySchemes", () => {
       "start_case_link",
     ]);
     assert.deepEqual(byScheme.get("oauth2:write")?.sort(), [
+      "answer_closure_request",
       "answer_validation_request",
+      "close_case",
       "complete_task",
       "create_case",
       "decide_quote",
@@ -64,7 +66,7 @@ describe("tools/list securitySchemes", () => {
     assert.ok(byScheme.get("oauth2:read")?.includes("get_contract_status"));
     assert.ok(byScheme.get("oauth2:read")?.includes("list_case_quotes"));
     assert.equal(byScheme.get("oauth2:read")?.length, 17);
-    assert.equal(tools.length, 28);
+    assert.equal(tools.length, 30);
   });
 
   it("leaves tools/list as before when off", async () => {

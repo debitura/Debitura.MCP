@@ -20,6 +20,10 @@ const validationReviewKey = createHmac("sha256", MCP_EXCHANGE_KEY ?? randomBytes
   .update("debitura-validation-review-v1")
   .digest();
 
+const closureReviewKey = createHmac("sha256", MCP_EXCHANGE_KEY ?? randomBytes(32))
+  .update("debitura-closure-review-v1")
+  .digest();
+
 /**
  * Allowed file extensions for upload_case_file.
  * Mirrors the allow-list enforced by the Debitura Customer API's file-upload endpoint.
@@ -458,6 +462,283 @@ export function registerWriteTools(
           "Submission could not be verified. Retry the same confirmed answer with the same reviewKey.",
         );
       }
+    },
+  );
+
+  // DEB-9709: closing a case follows the create_case pattern. The first call only previews;
+  // the second sends exactly what the person reviewed. The reviewKey carries the API's
+  // previewVersion and is signed over the credential, the case and the answer.
+  const closureCredential = () =>
+    auth.delegated ? auth.headers.Authorization?.split(".")[1] : auth.headers.XApiKey;
+  const signClosure = (parts: unknown[]) =>
+    createHmac("sha256", closureReviewKey)
+      .update(JSON.stringify([auth.delegated, closureCredential(), ...parts]))
+      .digest("hex");
+  const readClosureKey = (key: string | undefined, parts: (version: string) => unknown[]) => {
+    const [nonce, version, signature, extra] = key?.split(".") ?? [];
+    if (
+      extra !== undefined ||
+      !nonce ||
+      !z.string().uuid().safeParse(nonce).success ||
+      !version ||
+      !/^[0-9A-Fa-f]{1,128}$/.test(version) ||
+      !signature ||
+      !/^[0-9a-f]{64}$/.test(signature) ||
+      !timingSafeEqual(
+        Buffer.from(signature, "hex"),
+        Buffer.from(signClosure([nonce, ...parts(version)]), "hex"),
+      )
+    )
+      return undefined;
+    return version;
+  };
+  const closureEmail = z
+    .string()
+    .email()
+    .optional()
+    .describe(
+      "Required with an API key: the team member closing the case. A signed-in connection acts as the connected person.",
+    );
+
+  server.registerTool(
+    "close_case",
+    {
+      title: "Close Case",
+      description:
+        "Close or withdraw a case, as Close case in the Debitura portal. Call it first without `confirmed`: it returns what happens " +
+        "(path `withdraw`: the collection period has ended and the case closes now, free of charge; path `request`: a closure request " +
+        "to the partner with one of two reasons, which pauses the case; path `portal`: only possible in the portal, use the link), " +
+        "what the client may owe and the exact `consent` sentence. For `request`, ask the person which reason applies " +
+        "(`paidDirectly`: the debtor paid them the full outstanding amount directly; `noLongerWanted`) — never choose it, the amount " +
+        "or the date for them. Show the outcome and the consent sentence word for word and get an explicit yes in this conversation. " +
+        "Only then call again with the same input, the returned reviewKey and confirmed: true.",
+      inputSchema: {
+        caseId: z.string().uuid(),
+        reasonType: z.enum(["paidDirectly", "noLongerWanted"]).optional(),
+        reportedAmount: z
+          .number()
+          .positive()
+          .optional()
+          .describe("With paidDirectly: the full outstanding amount the debtor paid."),
+        reportedDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe("With paidDirectly: the payment date, YYYY-MM-DD, not in the future."),
+        reason: z
+          .string()
+          .max(2000)
+          .optional()
+          .describe("Anything the person wants to add for the partner."),
+        userEmail: closureEmail,
+        reviewKey: z
+          .string()
+          .optional()
+          .describe("The key from the preview of this exact closure."),
+        confirmed: z
+          .boolean()
+          .optional()
+          .describe(
+            "True only after the person explicitly confirmed this exact closure in this conversation.",
+          ),
+      },
+      annotations: { title: "Close Case", ...WRITE_ANNOTATIONS, idempotentHint: true },
+    },
+    async ({
+      caseId,
+      reasonType,
+      reportedAmount,
+      reportedDate,
+      reason,
+      userEmail,
+      reviewKey,
+      confirmed,
+    }) => {
+      if (!auth.delegated && !userEmail)
+        return validationAnswerError("Name the team member closing the case using userEmail.");
+      const details = { reasonType, reportedAmount, reportedDate, reason, userEmail };
+      if (!confirmed) {
+        const { data, error, response } = await api.POST("/cases/{id}/closure/preview", {
+          params: { path: { id: caseId } },
+          body: details,
+        });
+        if (!data) return apiErrorResult(response.status, error);
+        if (data.path === "portal" || data.path === "closed") return jsonResult(data);
+        // Rule: on the request path an open request is shown, not sent again; an ended period still offers the withdrawal.
+        // Why: as the portal, which shows "already open" only while the period runs (DEB-9709 review).
+        // Breaks if: an open request hides the free withdrawal after the period ends.
+        if (data.path === "request" && data.pendingRequest && !data.pendingRequest.answered)
+          return jsonResult({
+            ...data,
+            status: "already_open",
+            instruction: data.pendingRequest.canAnswer
+              ? "The partner asked to close this case. Use answer_closure_request with the person's answer."
+              : "A closure request is already open. The partner's reply will appear in the case chat.",
+          });
+        if (data.path === "request" && !reasonType)
+          return jsonResult({
+            ...data,
+            status: "reason_required",
+            instruction: "Ask the person which reason applies, then preview again with it.",
+          });
+        const nonce = randomUUID();
+        return jsonResult({
+          ...data,
+          status: "confirmation_required",
+          instruction:
+            data.path === "withdraw"
+              ? "Show the outcome and the consent sentence to the person and ask for an explicit yes. The case closes at once; no reason or note is sent with a withdrawal."
+              : "Show the outcome, the message the partner receives and the consent sentence to the person, and ask for an explicit yes before closing.",
+          reviewKey: `${nonce}.${data.previewVersion}.${signClosure([nonce, data.previewVersion, data.path, caseId, details])}`,
+        });
+      }
+
+      // Rule: the review key is signed over the credential, case, input, previewed path and preview version; the path sent
+      //       is the one the key was signed for, never inferred from the input.
+      // Why: only the reviewed closure may be sent; a withdraw previewed with a note must still withdraw (DEB-9709 verifier).
+      // Breaks if: the path is derived from reasonType, or any signed part is dropped.
+      const signedPath = (["withdraw", "request"] as const).find((p) =>
+        readClosureKey(reviewKey, (v) => [v, p, caseId, details]),
+      );
+      const path = signedPath;
+      const version = path && readClosureKey(reviewKey, (v) => [v, path, caseId, details]);
+      if (!version)
+        return validationAnswerError(
+          "Preview this exact closure on the current connection and get the person's confirmation first.",
+        );
+      const { data, error, response } =
+        path === "withdraw"
+          ? await api.POST("/cases/{id}/withdraw", {
+              params: { path: { id: caseId } },
+              body: { previewVersion: version, confirmWithdrawal: true, userEmail },
+            })
+          : await api.POST("/cases/{id}/closure-requests", {
+              params: { path: { id: caseId } },
+              body: { ...details, previewVersion: version, understandFees: true },
+            });
+      return data ? jsonResult(data) : apiErrorResult(response.status, error);
+    },
+  );
+
+  server.registerTool(
+    "answer_closure_request",
+    {
+      title: "Answer Closure Request",
+      description:
+        "Answer a closure request the collection partner sent (see `pendingRequest` with `canAnswer: true` from close_case). " +
+        "`approve` accepts the exact Withdrawal Fee the partner offered and closes the case; it needs the person signed in. " +
+        "`paidDirectly` reports that the debtor paid the full outstanding amount directly; `keepOpen` resumes collection. " +
+        "Never choose the answer for the person. Call first without `confirmed`, show the answer and any fee, get an explicit yes, " +
+        "then call again with the returned reviewKey and confirmed: true.",
+      inputSchema: {
+        caseId: z.string().uuid(),
+        requestId: z.string().uuid(),
+        response: z.enum(["approve", "paidDirectly", "keepOpen"]),
+        amount: z
+          .number()
+          .positive()
+          .optional()
+          .describe("With approve: the exact offered amount."),
+        reportedAmount: z
+          .number()
+          .positive()
+          .optional()
+          .describe("With paidDirectly: the full outstanding amount."),
+        reportedDate: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}$/)
+          .optional()
+          .describe("With paidDirectly: the payment date, YYYY-MM-DD."),
+        userEmail: closureEmail,
+        reviewKey: z.string().optional(),
+        confirmed: z.boolean().optional(),
+      },
+      annotations: { title: "Answer Closure Request", ...WRITE_ANNOTATIONS, idempotentHint: true },
+    },
+    async ({
+      caseId,
+      requestId,
+      response: answer,
+      amount,
+      reportedAmount,
+      reportedDate,
+      userEmail,
+      reviewKey,
+      confirmed,
+    }) => {
+      // Rule: approving a partner's fee is made only by the signed-in person, never by an API key.
+      // Why: approval charges a Withdrawal Fee and closes the case; it mirrors the quote-accept rule (DEB-9705 rule 6).
+      // Breaks if: the check moves after the preview or a key with a named userEmail can approve.
+      if (answer === "approve" && !auth.delegated)
+        return validationAnswerError(
+          "Approving a fee needs the person signed in to Debitura. They can approve it in the case chat in the Creditor portal.",
+        );
+      if (!auth.delegated && !userEmail)
+        return validationAnswerError("Name the team member answering using userEmail.");
+
+      // Rule: both calls read the request from Debitura; the person agrees to the partner's offer as Debitura holds it.
+      // Why: the assistant's own amount, a stale or foreign request id, or a switched-off flow must never reach a yes (DEB-9709 review).
+      // Breaks if: the amount or currency comes from the tool input, or the key is issued without an answerable request.
+      const preview = await api.POST("/cases/{id}/closure/preview", {
+        params: { path: { id: caseId } },
+        body: { userEmail },
+      });
+      if (!preview.data) return apiErrorResult(preview.response.status, preview.error);
+      const pending = preview.data.pendingRequest;
+      if (!pending || pending.id !== requestId || !pending.canAnswer)
+        return jsonResult({
+          status: "not_answerable",
+          instruction:
+            "This closure request cannot be answered here (it is not open, not from the partner, or answering is not available yet). Answer it in the case chat in the Creditor portal.",
+          portalUrl: preview.data.portalUrl,
+          pendingRequest: pending,
+        });
+      const offered = pending.offeredFeeAmount ?? undefined;
+      if (answer === "approve" && amount !== undefined && amount !== offered)
+        return validationAnswerError(
+          `The partner offered ${offered} ${preview.data.currencyCode}. Approve only that exact amount.`,
+        );
+      const body = {
+        response: answer,
+        amount: answer === "approve" ? offered : undefined,
+        reportedAmount,
+        reportedDate,
+        userEmail,
+        understandFees: answer !== "keepOpen",
+      };
+      // Rule: the review key is signed over the credential, the case, the request, the exact answer and the preview version.
+      // Why: only what the person confirmed may be sent; a changed answer, request or connection needs a new review.
+      // Breaks if: any of those parts is left out of the signature or the version is not re-read on confirm.
+      const parts = (v: string) => [v, "answer", caseId, requestId, body];
+      if (!confirmed) {
+        const nonce = randomUUID();
+        return jsonResult({
+          status: "confirmation_required",
+          instruction:
+            answer === "approve"
+              ? `Ask the person to confirm they approve a Withdrawal Fee of ${offered} ${preview.data.currencyCode} excl. VAT and that the case closes.`
+              : answer === "paidDirectly"
+                ? "Ask the person to confirm: I confirm I received this payment. The success fee on it is still owed."
+                : "Ask the person to confirm the case stays open and collection resumes.",
+          caseId,
+          requestId,
+          ...body,
+          currencyCode: preview.data.currencyCode,
+          reviewKey: `${nonce}.${preview.data.previewVersion}.${signClosure([nonce, ...parts(preview.data.previewVersion)])}`,
+        });
+      }
+      if (readClosureKey(reviewKey, parts) !== preview.data.previewVersion)
+        return validationAnswerError(
+          "Review this exact answer on the current connection and get the person's confirmation first.",
+        );
+      const { data, error, response } = await api.POST(
+        "/cases/{id}/closure-requests/{requestId}/response",
+        {
+          params: { path: { id: caseId, requestId } },
+          body,
+        },
+      );
+      return data ? jsonResult(data) : apiErrorResult(response.status, error);
     },
   );
 
