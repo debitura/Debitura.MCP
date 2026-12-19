@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.debitura/mcp-server",
   "title": "Debitura — Cross-Border Debt Collection",
-  "description": "Cross-border B2B debt collection: submit and track cases with local partners in 180 countries.",
-  "version": "1.1.0",
+  "description": "Cross-border B2B debt collection in 180 countries: submit and track cases, handle tasks and quotes.",
+  "version": "1.2.0",
   "repository": {
     "url": "https://github.com/debitura/Debitura.MCP",
     "source": "github"
