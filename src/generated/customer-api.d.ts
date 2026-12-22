@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Preview closing a case
-         * @description Shows what happens if the case is closed now: withdraw at once (the period has ended), send a closure request with a reason, or close it in the portal. Returns what the client may owe, the sentence the person must agree to, and any open closure request. Changes nothing.
+         * @description Shows what happens if the case is closed now: withdraw at once, free of charge (the collection period has ended), or close it in the Creditor portal. Returns the sentence the person must agree to before a withdrawal. Changes nothing.
          */
         post: {
             parameters: {
@@ -4786,7 +4786,14 @@ export interface components {
             /** Format: double */
             remaining?: number | null;
             editable?: boolean;
+            /** Format: date-time */
+            collectionStartDate?: string | null;
             details?: components["schemas"]["Debitura.Domain.Model.Receiveables.InvoiceEconomics.LineDetails"];
+            firmName?: string | null;
+            /** Format: double */
+            minimumAmount?: number | null;
+            /** Format: uuid */
+            cancelsLineId?: string | null;
         };
         "Debitura.Domain.Model.Receiveables.InvoiceEconomics.LineDetails": {
             /** Format: int32 */
@@ -4794,6 +4801,26 @@ export interface components {
             /** Format: int32 */
             impersonatorId?: number | null;
             reason?: string | null;
+        };
+        "Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges": {
+            /** Format: double */
+            total?: number;
+            /** Format: double */
+            interest?: number | null;
+            /** Format: double */
+            reminderFees?: number | null;
+            /** Format: double */
+            collectionCosts?: number | null;
+        };
+        "Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance": {
+            /** Format: double */
+            principal?: number;
+            currencyCode?: string | null;
+            declaredCharges?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"];
+            /** Format: double */
+            readonly statementBalance?: number;
+            /** Format: double */
+            readonly unclassified?: number;
         };
         "Debitura.Domain.Model.Webhooks.Dtos.CreateWebhookRequest": {
             /** Format: uri */
@@ -4826,6 +4853,26 @@ export interface components {
         "Debitura.Domain.Services.CaseValidation.CaseValidationItemDto": {
             resolutionArea?: string | null;
             description?: string | null;
+        };
+        "Debitura.Domain.Services.CompanyLookups.DebtorFoundDetailsDto": {
+            companyRegistrationNumber?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"];
+            companyStatus?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"];
+            website?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"];
+            phone?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"];
+            email?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"];
+            contactPerson?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"];
+            additionalEmails?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"][] | null;
+            additionalPhones?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"][] | null;
+            additionalContactPersons?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.FoundDetailDto"][] | null;
+        };
+        "Debitura.Domain.Services.CompanyLookups.FoundDetailDto": {
+            value?: string | null;
+            certainty?: string | null;
+            source?: string | null;
+            foundAt?: string | null;
+            role?: string | null;
+            hoverText?: string | null;
+            canAskToStop?: boolean | null;
         };
         "Debitura.Domain.Services.Leads.IncumbentQuoteConfirmation": {
             confirmed?: boolean;
@@ -5191,6 +5238,7 @@ export interface components {
         };
         /** @description V1 Invoice DTO for external partner APIs */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto": {
+            submittedBalance?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance"];
             feeLines?: components["schemas"]["Debitura.Domain.Model.Receiveables.InvoiceEconomics.FeeLine"][] | null;
             /** Format: uuid */
             id?: string;
@@ -5252,6 +5300,7 @@ export interface components {
             /** Format: uuid */
             creditorDivisionId?: string | null;
             debtor?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.DebtorDto"];
+            debtorFoundDetails?: components["schemas"]["Debitura.Domain.Services.CompanyLookups.DebtorFoundDetailsDto"];
             collectionPartner?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.CollectionPartnerDto"];
             creditor?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.CreditorDto"];
             bankAccount?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.BankAccountDto"];
@@ -5342,6 +5391,7 @@ export interface components {
          *     required actions, and pricing estimates.
          */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewCaseResponseApiViewModel": {
+            submittedBalance?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance"];
             result?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewResultDto"];
         };
         /** @description Detailed preview result for a case submission. */
@@ -5679,6 +5729,7 @@ export interface components {
              *     that omit this field see the same behaviour as before.
              */
             returnUrl?: string | null;
+            declaredCharges?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"];
         };
         /** @description Request body for POST /test/webhooks/fire. */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.Requests.FireWebhookRequest": {
@@ -5728,6 +5779,7 @@ export interface components {
          *     }
          */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.Requests.PreviewCaseRequestApiViewModel": {
+            declaredCharges?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"];
             /**
              * Format: double
              * @description The TOTAL amount to recover for this case.
@@ -5927,8 +5979,17 @@ export interface components {
             name?: string | null;
         };
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.TimelineItemDto": {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description On a note in the collecting partner's own case timeline: the note's id, for use with
+             *     PATCH /cases/{id}/notes/{noteId}. Absent on every other item and in every other timeline.
+             */
             noteId?: string | null;
+            /**
+             * @description On a note in the collecting partner's own case timeline: who sees the note, "shared" or "private".
+             *     Absent on every other item and in every other timeline. Private notes appear only in the
+             *     collecting firm's own timeline.
+             */
             visibility?: string | null;
             /** Format: date-time */
             date?: string;
@@ -6500,42 +6561,22 @@ export interface components {
             requestedAt: string;
             /** @description paidDirectly or noLongerWanted; empty on older requests */
             reasonType?: string | null;
-            /**
-             * Format: double
-             * @description The exact Withdrawal Fee the partner asks you to approve (partner-started requests only)
-             */
-            offeredFeeAmount?: number | null;
             answered: boolean;
-            /** @description True when you can answer it with POST /cases/{id}/closure-requests/{requestId}/response */
-            canAnswer: boolean;
         };
         "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePreviewDto": {
-            /** @description `withdraw`, `request`, `portal` or `closed`. */
+            /** @description withdraw (the collection period has ended: close now, free of charge), portal (close it in the Creditor portal, see portalUrl) or closed */
             path: string;
-            /** @description Why the case must be closed in the portal: `noPartner`, `notActive` or `requestsUnavailable`. */
+            /** @description Why the case must be closed in the portal: noPartner, notActive or requestsUnavailable. */
             portalReason?: string | null;
             portalUrl?: string | null;
-            /** @description The reasons you may give with `path: "request"`. */
-            reasons: string[];
             /** @description The sentence the person must agree to before sending. Show it word for word. */
             consent?: string | null;
-            /** @description The text the partner receives. */
-            message?: string | null;
-            /** @description What the client may owe, in words, as the portal shows it. */
-            feeLine?: string | null;
-            /**
-             * Format: double
-             * @description The most the client may owe (excl. VAT), when it can be calculated.
-             */
-            feeCeiling?: number | null;
             /** Format: double */
             successFeeRate?: number | null;
             /** Format: double */
             claimBasis: number;
             /** Format: double */
             knownAdditionalFees: number;
-            /** Format: double */
-            alreadyEarned?: number | null;
             /** Format: double */
             outstandingAmount: number;
             currencyCode: string;
@@ -6548,7 +6589,7 @@ export interface components {
             previewVersion: string;
             pendingRequest?: components["schemas"]["Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePendingRequestDto"];
             /**
-             * @description Which terms decide what the client may owe: `standard` (the SDCA, fee calculable), `acceptedQuote`,
+             * @description Which terms apply to the case: `standard` (the SDCA), `acceptedQuote`,
              *     `customTerms`, `legal`, `noPeriod`, `periodEnded` or `unavailable`.
              */
             termsBasis?: string | null;

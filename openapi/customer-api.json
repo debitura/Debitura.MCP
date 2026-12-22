@@ -23,7 +23,7 @@
           "Cases"
         ],
         "summary": "Preview closing a case",
-        "description": "Shows what happens if the case is closed now: withdraw at once (the period has ended), send a closure request with a reason, or close it in the portal. Returns what the client may owe, the sentence the person must agree to, and any open closure request. Changes nothing.",
+        "description": "Shows what happens if the case is closed now: withdraw at once, free of charge (the collection period has ended), or close it in the Creditor portal. Returns the sentence the person must agree to before a withdrawal. Changes nothing.",
         "parameters": [
           {
             "name": "id",
@@ -5842,8 +5842,27 @@
           "editable": {
             "type": "boolean"
           },
+          "collectionStartDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "details": {
             "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.InvoiceEconomics.LineDetails"
+          },
+          "firmName": {
+            "type": "string",
+            "nullable": true
+          },
+          "minimumAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "cancelsLineId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -5864,6 +5883,58 @@
           "reason": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "interest": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "reminderFees": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "collectionCosts": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance": {
+        "type": "object",
+        "properties": {
+          "principal": {
+            "type": "number",
+            "format": "double"
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "declaredCharges": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"
+          },
+          "statementBalance": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "unclassified": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -5977,6 +6048,85 @@
           },
           "description": {
             "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Domain.Services.CompanyLookups.DebtorFoundDetailsDto": {
+        "type": "object",
+        "properties": {
+          "companyRegistrationNumber": {
+            "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+          },
+          "companyStatus": {
+            "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+          },
+          "website": {
+            "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+          },
+          "phone": {
+            "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+          },
+          "email": {
+            "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+          },
+          "contactPerson": {
+            "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+          },
+          "additionalEmails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+            },
+            "nullable": true
+          },
+          "additionalPhones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+            },
+            "nullable": true
+          },
+          "additionalContactPersons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.FoundDetailDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Domain.Services.CompanyLookups.FoundDetailDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "nullable": true
+          },
+          "certainty": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true
+          },
+          "foundAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "hoverText": {
+            "type": "string",
+            "nullable": true
+          },
+          "canAskToStop": {
+            "type": "boolean",
             "nullable": true
           }
         },
@@ -6561,6 +6711,9 @@
       "Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto": {
         "type": "object",
         "properties": {
+          "submittedBalance": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance"
+          },
           "feeLines": {
             "type": "array",
             "items": {
@@ -6671,6 +6824,9 @@
           },
           "debtor": {
             "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Cases.DebtorDto"
+          },
+          "debtorFoundDetails": {
+            "$ref": "#/components/schemas/Debitura.Domain.Services.CompanyLookups.DebtorFoundDetailsDto"
           },
           "collectionPartner": {
             "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Cases.CollectionPartnerDto"
@@ -6803,6 +6959,9 @@
       "Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewCaseResponseApiViewModel": {
         "type": "object",
         "properties": {
+          "submittedBalance": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance"
+          },
           "result": {
             "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewResultDto"
           }
@@ -7080,6 +7239,9 @@
             "type": "string",
             "description": "Optional: URL the creditor user should land on after completing any\npending signing chain (SDCA upgrade / PoA / JPA / KYC) on the\nDebitura Creditors app. Embedded, URL-encoded, into\n`BusinessErrorResponseApiDTO.SigningHandoff.CombinedSigningUrl`\n(on 422 with pending signings) and\n`InvoiceDto.SigningHandoff.CombinedSigningUrl` (on 200 when\n`AllowPendingContracts=true` with signings remaining).\n            \nMust be an absolute http(s) URL. Values that fail validation\n(relative URLs, non-http schemes, header-injection characters) are\nsilently dropped — the combined URL is still emitted but without\nthe returnUrl query parameter, and the Creditors app falls back to\nits own safe in-app default landing.\n            \nAdditive. Existing integrations\nthat omit this field see the same behaviour as before.",
             "nullable": true
+          },
+          "declaredCharges": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"
           }
         },
         "additionalProperties": false,
@@ -7144,6 +7306,9 @@
         ],
         "type": "object",
         "properties": {
+          "declaredCharges": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"
+          },
           "amountToRecover": {
             "type": "number",
             "description": "The TOTAL amount to recover for this case.\nThis represents the full principal amount across all invoices (if multiple invoices are bundled).\n            \nFor multi-invoice cases with different ages, you can optionally provide age breakdown fields\n(AmountToRecoverOver12Months and AmountToRecoverOver24Months) to enable blended age-based pricing.\n            \nIf age breakdown fields are omitted, the preview will show base pricing without age surcharge calculation.\n            \nRequired unless you send ClaimLines, in which case this must be omitted or 0 — the server\nderives the total by summing the outstanding balance of every claim line. Sending both a\nnon-zero AmountToRecover and ClaimLines is rejected, because the two would disagree.",
@@ -7318,11 +7483,13 @@
         "properties": {
           "noteId": {
             "type": "string",
+            "description": "On a note in the collecting partner's own case timeline: the note's id, for use with\nPATCH /cases/{id}/notes/{noteId}. Absent on every other item and in every other timeline.",
             "format": "uuid",
             "nullable": true
           },
           "visibility": {
             "type": "string",
+            "description": "On a note in the collecting partner's own case timeline: who sees the note, \"shared\" or \"private\".\nAbsent on every other item and in every other timeline. Private notes appear only in the\ncollecting firm's own timeline.",
             "nullable": true
           },
           "date": {
@@ -8649,7 +8816,6 @@
       "Debitura.Web.ExternalCustomerAPI.Models.Cases.Requests.CaseClosurePendingRequestDto": {
         "required": [
           "answered",
-          "canAnswer",
           "id",
           "requestedAt",
           "startedBy"
@@ -8674,18 +8840,8 @@
             "description": "paidDirectly or noLongerWanted; empty on older requests",
             "nullable": true
           },
-          "offeredFeeAmount": {
-            "type": "number",
-            "description": "The exact Withdrawal Fee the partner asks you to approve (partner-started requests only)",
-            "format": "double",
-            "nullable": true
-          },
           "answered": {
             "type": "boolean"
-          },
-          "canAnswer": {
-            "type": "boolean",
-            "description": "True when you can answer it with POST /cases/{id}/closure-requests/{requestId}/response"
           }
         },
         "additionalProperties": false
@@ -8698,7 +8854,6 @@
           "outstandingAmount",
           "path",
           "previewVersion",
-          "reasons",
           "recipient"
         ],
         "type": "object",
@@ -8706,43 +8861,20 @@
           "path": {
             "minLength": 1,
             "type": "string",
-            "description": "`withdraw`, `request`, `portal` or `closed`."
+            "description": "withdraw (the collection period has ended: close now, free of charge), portal (close it in the Creditor portal, see portalUrl) or closed"
           },
           "portalReason": {
             "type": "string",
-            "description": "Why the case must be closed in the portal: `noPartner`, `notActive` or `requestsUnavailable`.",
+            "description": "Why the case must be closed in the portal: noPartner, notActive or requestsUnavailable.",
             "nullable": true
           },
           "portalUrl": {
             "type": "string",
             "nullable": true
           },
-          "reasons": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "The reasons you may give with `path: \"request\"`."
-          },
           "consent": {
             "type": "string",
             "description": "The sentence the person must agree to before sending. Show it word for word.",
-            "nullable": true
-          },
-          "message": {
-            "type": "string",
-            "description": "The text the partner receives.",
-            "nullable": true
-          },
-          "feeLine": {
-            "type": "string",
-            "description": "What the client may owe, in words, as the portal shows it.",
-            "nullable": true
-          },
-          "feeCeiling": {
-            "type": "number",
-            "description": "The most the client may owe (excl. VAT), when it can be calculated.",
-            "format": "double",
             "nullable": true
           },
           "successFeeRate": {
@@ -8757,11 +8889,6 @@
           "knownAdditionalFees": {
             "type": "number",
             "format": "double"
-          },
-          "alreadyEarned": {
-            "type": "number",
-            "format": "double",
-            "nullable": true
           },
           "outstandingAmount": {
             "type": "number",
@@ -8795,7 +8922,7 @@
           },
           "termsBasis": {
             "type": "string",
-            "description": "Which terms decide what the client may owe: `standard` (the SDCA, fee calculable), `acceptedQuote`,\n`customTerms`, `legal`, `noPeriod`, `periodEnded` or `unavailable`.",
+            "description": "Which terms apply to the case: `standard` (the SDCA), `acceptedQuote`,\n`customTerms`, `legal`, `noPeriod`, `periodEnded` or `unavailable`.",
             "nullable": true
           },
           "closureOutcome": {
