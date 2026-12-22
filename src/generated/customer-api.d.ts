@@ -4802,6 +4802,26 @@ export interface components {
             impersonatorId?: number | null;
             reason?: string | null;
         };
+        "Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges": {
+            /** Format: double */
+            total?: number;
+            /** Format: double */
+            interest?: number | null;
+            /** Format: double */
+            reminderFees?: number | null;
+            /** Format: double */
+            collectionCosts?: number | null;
+        };
+        "Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance": {
+            /** Format: double */
+            principal?: number;
+            currencyCode?: string | null;
+            declaredCharges?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"];
+            /** Format: double */
+            readonly statementBalance?: number;
+            /** Format: double */
+            readonly unclassified?: number;
+        };
         "Debitura.Domain.Model.Webhooks.Dtos.CreateWebhookRequest": {
             /** Format: uri */
             url: string;
@@ -5218,6 +5238,7 @@ export interface components {
         };
         /** @description V1 Invoice DTO for external partner APIs */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto": {
+            submittedBalance?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance"];
             feeLines?: components["schemas"]["Debitura.Domain.Model.Receiveables.InvoiceEconomics.FeeLine"][] | null;
             /** Format: uuid */
             id?: string;
@@ -5370,6 +5391,7 @@ export interface components {
          *     required actions, and pricing estimates.
          */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewCaseResponseApiViewModel": {
+            submittedBalance?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance"];
             result?: components["schemas"]["Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewResultDto"];
         };
         /** @description Detailed preview result for a case submission. */
@@ -5707,6 +5729,7 @@ export interface components {
              *     that omit this field see the same behaviour as before.
              */
             returnUrl?: string | null;
+            declaredCharges?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"];
         };
         /** @description Request body for POST /test/webhooks/fire. */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.Requests.FireWebhookRequest": {
@@ -5756,6 +5779,7 @@ export interface components {
          *     }
          */
         "Debitura.Web.ExternalApi.Contracts.V1.Cases.Requests.PreviewCaseRequestApiViewModel": {
+            declaredCharges?: components["schemas"]["Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"];
             /**
              * Format: double
              * @description The TOTAL amount to recover for this case.

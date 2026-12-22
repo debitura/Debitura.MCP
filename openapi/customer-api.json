@@ -5887,6 +5887,58 @@
         },
         "additionalProperties": false
       },
+      "Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "interest": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "reminderFees": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "collectionCosts": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance": {
+        "type": "object",
+        "properties": {
+          "principal": {
+            "type": "number",
+            "format": "double"
+          },
+          "currencyCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "declaredCharges": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"
+          },
+          "statementBalance": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "unclassified": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Debitura.Domain.Model.Webhooks.Dtos.CreateWebhookRequest": {
         "required": [
           "events",
@@ -6659,6 +6711,9 @@
       "Debitura.Web.ExternalApi.Contracts.V1.Cases.InvoiceDto": {
         "type": "object",
         "properties": {
+          "submittedBalance": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance"
+          },
           "feeLines": {
             "type": "array",
             "items": {
@@ -6904,6 +6959,9 @@
       "Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewCaseResponseApiViewModel": {
         "type": "object",
         "properties": {
+          "submittedBalance": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.SubmittedBalance"
+          },
           "result": {
             "$ref": "#/components/schemas/Debitura.Web.ExternalApi.Contracts.V1.Cases.PreviewResultDto"
           }
@@ -7181,6 +7239,9 @@
             "type": "string",
             "description": "Optional: URL the creditor user should land on after completing any\npending signing chain (SDCA upgrade / PoA / JPA / KYC) on the\nDebitura Creditors app. Embedded, URL-encoded, into\n`BusinessErrorResponseApiDTO.SigningHandoff.CombinedSigningUrl`\n(on 422 with pending signings) and\n`InvoiceDto.SigningHandoff.CombinedSigningUrl` (on 200 when\n`AllowPendingContracts=true` with signings remaining).\n            \nMust be an absolute http(s) URL. Values that fail validation\n(relative URLs, non-http schemes, header-injection characters) are\nsilently dropped — the combined URL is still emitted but without\nthe returnUrl query parameter, and the Creditors app falls back to\nits own safe in-app default landing.\n            \nAdditive. Existing integrations\nthat omit this field see the same behaviour as before.",
             "nullable": true
+          },
+          "declaredCharges": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"
           }
         },
         "additionalProperties": false,
@@ -7245,6 +7306,9 @@
         ],
         "type": "object",
         "properties": {
+          "declaredCharges": {
+            "$ref": "#/components/schemas/Debitura.Domain.Model.Receiveables.Invoices.DeclaredCharges"
+          },
           "amountToRecover": {
             "type": "number",
             "description": "The TOTAL amount to recover for this case.\nThis represents the full principal amount across all invoices (if multiple invoices are bundled).\n            \nFor multi-invoice cases with different ages, you can optionally provide age breakdown fields\n(AmountToRecoverOver12Months and AmountToRecoverOver24Months) to enable blended age-based pricing.\n            \nIf age breakdown fields are omitted, the preview will show base pricing without age surcharge calculation.\n            \nRequired unless you send ClaimLines, in which case this must be omitted or 0 — the server\nderives the total by summing the outstanding balance of every claim line. Sending both a\nnon-zero AmountToRecover and ClaimLines is rejected, because the two would disagree.",
