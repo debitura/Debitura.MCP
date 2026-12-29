@@ -14,6 +14,9 @@ import {
   normalizeTimestamps,
 } from "../domain.js";
 
+// Rule: Validate every Debitura ID, here and in write.ts, with z.guid(), never z.uuid().
+// Why: Some Debitura IDs are valid GUIDs without the RFC 9562 version and variant bits, which z.uuid() requires.
+// Breaks if: A customer's real case or task ID is refused before the API is called.
 const READ_ANNOTATIONS = {
   readOnlyHint: true,
   destructiveHint: false,
