@@ -230,7 +230,7 @@ export function registerWriteTools(
         "Max 25 MB. Allowed extensions: .pdf, .xls, .xlsx, .csv, .txt, .jpg, .jpeg, .png, .gif. " +
         "Provide the file content base64-encoded.",
       inputSchema: {
-        caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
+        caseId: z.guid().describe("Debitura case ID (GUID)"),
         fileName: z.string().describe('File name including extension, e.g. "invoice-1042.pdf"'),
         contentBase64: z.string().describe("File content, base64-encoded"),
         contentType: z
@@ -340,8 +340,8 @@ export function registerWriteTools(
       description:
         "Call get_case_validation first and draft a complete answer using confirmed facts. Review the exact draft with the user and obtain their explicit yes in this conversation. Only then call again with the same draft, reviewKey and confirmed: true. If anything changes, review again. Use the returned Creditor portal link if price, partner or evidence requires the portal.",
       inputSchema: {
-        caseId: z.string().uuid(),
-        expectedRunId: z.string().uuid(),
+        caseId: z.guid(),
+        expectedRunId: z.guid(),
         edits: z
           .array(
             z.strictObject({
@@ -359,7 +359,7 @@ export function registerWriteTools(
         adminRequestReplies: z
           .array(
             z.strictObject({
-              adminRequestId: z.string().uuid(),
+              adminRequestId: z.guid(),
               body: z.string().min(1).max(4000),
             }),
           )
@@ -435,7 +435,7 @@ export function registerWriteTools(
       if (
         extra !== undefined ||
         !nonce ||
-        !z.string().uuid().safeParse(nonce).success ||
+        !z.guid().safeParse(nonce).success ||
         !signature ||
         !/^[0-9a-f]{64}$/.test(signature) ||
         !timingSafeEqual(Buffer.from(signature, "hex"), sign(nonce))
@@ -479,7 +479,7 @@ export function registerWriteTools(
     if (
       extra !== undefined ||
       !nonce ||
-      !z.string().uuid().safeParse(nonce).success ||
+      !z.guid().safeParse(nonce).success ||
       !version ||
       !/^[0-9A-Fa-f]{1,128}$/.test(version) ||
       !signature ||
@@ -512,7 +512,7 @@ export function registerWriteTools(
         "word for word and get an explicit yes in this conversation. Only then call again with the same input, the returned " +
         "reviewKey and confirmed: true.",
       inputSchema: {
-        caseId: z.string().uuid(),
+        caseId: z.guid(),
         userEmail: closureEmail,
         reviewKey: z
           .string()
@@ -595,9 +595,9 @@ export function registerWriteTools(
         "Sends a message to the collection partner handling the case and notifies the partner by email. API-key connections require the sending team member’s ID or email." +
         signedInSender,
       inputSchema: {
-        caseId: z.string().uuid().describe("Debitura case ID (GUID)"),
+        caseId: z.guid().describe("Debitura case ID (GUID)"),
         message: z.string().min(1).describe("The message to send"),
-        senderUserId: z.string().uuid().optional().describe("Team member ID sending the message"),
+        senderUserId: z.guid().optional().describe("Team member ID sending the message"),
         senderEmail: z
           .string()
           .optional()
@@ -657,7 +657,7 @@ export function registerWriteTools(
         "as done before calling. Completing an already solved task changes nothing." +
         signedInPerson,
       inputSchema: {
-        taskId: z.string().uuid().describe("Task ID (GUID) from list_tasks or get_case_tasks"),
+        taskId: z.guid().describe("Task ID (GUID) from list_tasks or get_case_tasks"),
         ...taskPerson,
       },
       annotations: {
@@ -686,7 +686,7 @@ export function registerWriteTools(
         "Ask the user before skipping; if they want to rate the partner instead, use rate_partner." +
         signedInPerson,
       inputSchema: {
-        taskId: z.string().uuid().describe("ReviewPartner task ID (GUID)"),
+        taskId: z.guid().describe("ReviewPartner task ID (GUID)"),
         ...taskPerson,
       },
       annotations: {
@@ -720,7 +720,7 @@ export function registerWriteTools(
         "Only works when connected by signing in to Debitura: with an API key it returns PersonRequired, and the user can " +
         "rate in the Creditor app or you can skip_partner_review.",
       inputSchema: {
-        taskId: z.string().uuid().describe("ReviewPartner task ID (GUID)"),
+        taskId: z.guid().describe("ReviewPartner task ID (GUID)"),
         score: z.number().int().min(1).max(5).describe("Satisfaction with the case, 1-5"),
         communicationScore: z
           .number()
@@ -783,9 +783,9 @@ export function registerWriteTools(
         "termsFingerprint, reviewKey and confirmed: true. Never decide on the user's behalf without that yes. Only a signed-in " +
         "company admin can accept; with an API key, accepting returns a link that opens the decision in the Creditor app.",
       inputSchema: {
-        caseId: z.string().uuid().describe("Debitura case ID"),
-        quoteRequestId: z.string().uuid().describe("Quote request ID from list_case_quotes"),
-        quoteId: z.string().uuid().describe("Quote ID from list_case_quotes"),
+        caseId: z.guid().describe("Debitura case ID"),
+        quoteRequestId: z.guid().describe("Quote request ID from list_case_quotes"),
+        quoteId: z.guid().describe("Quote ID from list_case_quotes"),
         decision: z.enum(["accept", "decline"]),
         declineReason: z
           .enum([
@@ -939,7 +939,7 @@ export function registerWriteTools(
         input.termsFingerprint !== quote.termsFingerprint ||
         extra !== undefined ||
         !nonce ||
-        !z.string().uuid().safeParse(nonce).success ||
+        !z.guid().safeParse(nonce).success ||
         !signature ||
         !/^[0-9a-f]{64}$/.test(signature) ||
         !timingSafeEqual(Buffer.from(signature, "hex"), sign(nonce))

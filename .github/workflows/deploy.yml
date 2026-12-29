@@ -13,8 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -25,7 +25,7 @@ jobs:
       - run: npm prune --omit=dev
       - name: Package
         run: zip -rq app.zip dist node_modules package.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: app
           path: app.zip
@@ -37,7 +37,7 @@ jobs:
       name: test
       url: https://debitura-test-mcp.azurewebsites.net/healthz
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: app
       - uses: azure/webapps-deploy@v3
@@ -57,7 +57,7 @@ jobs:
       name: production
       url: https://mcp.debitura.com/healthz
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: app
       - uses: azure/webapps-deploy@v3
