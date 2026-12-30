@@ -1,11 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import createClient from "openapi-fetch";
 import { z } from "zod";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { buildServer } from "./server.js";
 import { apiKeyAuth, type CustomerApiClient } from "./client.js";
+import type { paths } from "./generated/customer-api.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { registerReadTools } from "./tools/read.js";
 import { registerWriteTools } from "./tools/write.js";
 
 // DEB-9577 — RULE (external contract): with OAuth sign-in on, every tool in the raw
@@ -183,4 +186,30 @@ it("close_case sends closure requests to the portal and passes no fee figures", 
   await call({ ...base, reviewKey: review.reviewKey, confirmed: true });
   assert.ok(posted.includes("/cases/{id}/withdraw"));
   assert.ok(!posted.includes("/cases/{id}/closure-requests"));
+});
+
+// BUG (found 2026-12-30, live since get_case shipped): "2026/001" in the path answered 404 for an existing case.
+it("get_case sends the creditor's own reference as a query value", async () => {
+  const urls: string[] = [];
+  const api = createClient<paths>({
+    baseUrl: "https://api.example.invalid",
+    fetch: async (request) => {
+      urls.push(request.url);
+      return Response.json({ id: "synthetic" });
+    },
+  });
+  const server = new McpServer({ name: "test", version: "1.0.0" });
+  registerReadTools(server, api);
+  const client = new Client({ name: "test", version: "1.0.0" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await server.connect(a);
+  await client.connect(b);
+  try {
+    await client.callTool({ name: "get_case", arguments: { creditorReference: "2026/001" } });
+  } finally {
+    await Promise.allSettled([client.close(), server.close()]);
+  }
+  assert.deepEqual(urls, [
+    "https://api.example.invalid/cases/by-creditor-reference?creditorReference=2026%2F001",
+  ]);
 });

@@ -220,11 +220,14 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
           ],
         };
       }
+      // Rule: look up the creditor's own reference with the query route, never as a path segment.
+      // Why: the host decodes an encoded slash in a path, so "2026/001" answered 404 for an existing case.
+      // Breaks if: the reference goes back into the path; an assistant then reads "not found" and submits again.
       const { data, error, response } = id
         ? await api.GET("/cases/{id}", { params: { path: { id } } })
         : creditorReference
-          ? await api.GET("/cases/by-creditor-reference/{creditorReference}", {
-              params: { path: { creditorReference } },
+          ? await api.GET("/cases/by-creditor-reference", {
+              params: { query: { creditorReference } },
             })
           : await api.GET("/cases/case-reference/{caseReference}", {
               params: { path: { caseReference: caseReference! } },

@@ -1058,14 +1058,14 @@ function isUnknownCreateOutcome(status: number, body: unknown, answerLost: boole
   return answerLost || status === 408 || status < 400 || status >= 500;
 }
 
-// Rule: the lookup is list_cases, not get_case by reference.
-// Why: get_case answers 404 for an existing case whose reference contains a slash, such as "2026/001".
-// Breaks if: the text sends the assistant to get_case, and "not found" leads to a second submission.
+// Rule: the lookup is one list of the newest 100 cases, also when the case has a reference.
+// Why: it finds a case sent without a reference, and one that is not on the default page of 10 after a bulk run.
+// Breaks if: the text names a narrower lookup, and "not found" leads to a second submission.
 function unknownOutcomeGuidance(creditorReference: string | undefined): string {
   const reference = creditorReference ? ` with creditorReference "${creditorReference}"` : "";
   return (
     "The outcome is unknown: the case may have been created. Do NOT call create_case again now, because a new call is a new submission. " +
-    `Wait a minute, then call list_cases with sort "DateCreated:desc" and look for the case${reference}. ` +
+    `Wait a minute, then call list_cases with sort "DateCreated:desc" and pageSize 100, and look for the case${reference}. ` +
     "If it is there, use it. If it is not, tell the user and ask for a new confirmation before submitting again."
   );
 }
