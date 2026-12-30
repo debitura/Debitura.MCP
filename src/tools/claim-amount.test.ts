@@ -126,7 +126,7 @@ describe("declaredCharges in preview_case and create_case", () => {
       { total: 0 },
       { total: "80" },
       { total: 80.005 },
-      { total: 1e16 },
+      { total: 2 ** 46 },
       { total: 80, interest: null },
       { total: 80, interest: -1 },
       { total: 80, lateFee: 3 },
@@ -153,7 +153,7 @@ describe("declaredCharges in preview_case and create_case", () => {
       [() => ({ status: 503 }), 3],
       [() => ({ status: 500 }), 1],
       [() => ({ status: 409, error: inProgress }), 1],
-      [(attempt: number) => ({ status: attempt === 1 ? 503 : 429 }), 2],
+      [(attempt: number) => ({ status: attempt === 1 ? 503 : 401 }), 2],
       [
         () => {
           throw new TypeError("fetch failed");
@@ -166,7 +166,12 @@ describe("declaredCharges in preview_case and create_case", () => {
       assert.equal(isError, true);
       assert.equal(requests.length, attempts);
       assert.equal(new Set(requests.map((r) => r.key)).size, 1);
-      assert.match(text, /may have been created[\s\S]*get_case with creditorReference "INV-1"/);
+      assert.match(text, /may have been created[\s\S]*list_cases[\s\S]*creditorReference "INV-1"/);
     }
+    // A refusal of the request itself is definite, also on a retry.
+    const refused = await call("create_case", { amountToRecover: 1000 }, (attempt) => ({
+      status: attempt === 1 ? 503 : 422,
+    }));
+    assert.doesNotMatch(refused.text, /may have been created/);
   });
 });

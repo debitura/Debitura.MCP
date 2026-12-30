@@ -1,12 +1,11 @@
 import { z } from "zod";
 
 // Rule: an amount is accepted only when it is exactly a whole number of cents.
-// Why: `value * 100` is off by a fraction for amounts such as 2049.99, so valid invoices were refused. Above
-//      about 90 trillion a JavaScript number no longer holds cents, and the API would receive another amount.
-// Breaks if: the check goes back to `Number.isInteger(value * 100)`, or the safe-integer limit is dropped.
+// Why: `value * 100` is off by a fraction for amounts such as 2049.99, so valid invoices were refused. From
+//      2^46 (70 trillion) a JavaScript number no longer holds every cent, and the API would receive another amount.
+// Breaks if: the check goes back to `Number.isInteger(value * 100)`, or the limit is dropped or raised.
 function isExactCents(value: number): boolean {
-  const cents = Math.round(value * 100);
-  return Number.isSafeInteger(cents) && cents / 100 === value;
+  return Math.abs(value) < 2 ** 46 && Number(value.toFixed(2)) === value;
 }
 
 const EXACT_CENTS = "Amount must be in exact cents (at most 2 decimals)";

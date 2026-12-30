@@ -1042,30 +1042,30 @@ function createCaseGuidance(
   return tips.length > 0 ? { guidance: tips.join("\n"), handledCodes } : undefined;
 }
 
-/** The API may have created the case even though this answer does not say so. */
-function isUnknownCreateOutcome(status: number, body: unknown, answerLost: boolean): boolean {
-  return (
-    status >= 500 ||
-    // A rate-limited retry says nothing about the earlier attempt whose answer was lost.
-    (status === 429 && answerLost) ||
-    (isBusinessErrorResponse(body) &&
-      (body.businessErrors ?? []).some((e) => e.type === "IdempotencyKeyInProgress"))
-  );
-}
-
 // Rule: when create_case ends without a definite answer, the assistant looks for the case and submits again only after
-//       the user confirms.
+//       the user confirms. Only 400 and 422 are definite: the API read this request and refused it. A 401 or 429 on a
+//       retry says nothing about an earlier attempt whose answer was lost.
 // Why: the idempotency key lives for one create_case call. A second call gets a new key, so the API cannot recognise
 //      it as the same submission, and the debtor could get two collection cases.
-// Breaks if: a 5xx, an in-progress 409, a 429 after a lost answer or a network failure is returned without this text, or the text suggests
-//      calling create_case again before looking.
+// Breaks if: another status is treated as definite after a lost answer, or the text suggests calling create_case again
+//      before looking.
+function isUnknownCreateOutcome(status: number, body: unknown, answerLost: boolean): boolean {
+  const inProgress =
+    isBusinessErrorResponse(body) &&
+    (body.businessErrors ?? []).some((e) => e.type === "IdempotencyKeyInProgress");
+  if (inProgress) return true;
+  if (status === 400 || status === 422) return false;
+  return answerLost || status === 408 || status < 400 || status >= 500;
+}
+
+// Rule: the lookup is list_cases, not get_case by reference.
+// Why: get_case answers 404 for an existing case whose reference contains a slash, such as "2026/001".
+// Breaks if: the text sends the assistant to get_case, and "not found" leads to a second submission.
 function unknownOutcomeGuidance(creditorReference: string | undefined): string {
-  const lookup = creditorReference
-    ? `get_case with creditorReference "${creditorReference}"`
-    : 'list_cases with sort "DateCreated:desc"';
+  const reference = creditorReference ? ` with creditorReference "${creditorReference}"` : "";
   return (
     "The outcome is unknown: the case may have been created. Do NOT call create_case again now, because a new call is a new submission. " +
-    `Wait a minute, then look for the case with ${lookup}. ` +
+    `Wait a minute, then call list_cases with sort "DateCreated:desc" and look for the case${reference}. ` +
     "If it is there, use it. If it is not, tell the user and ask for a new confirmation before submitting again."
   );
 }
