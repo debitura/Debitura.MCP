@@ -145,6 +145,13 @@ export function registerWriteTools(
           .string()
           .optional()
           .describe("Email of the team member to own the case" + signedInAssignee),
+        creditorDivisionId: z
+          .string()
+          .uuid()
+          .optional()
+          .describe(
+            "The company division the case belongs to. Omit unless the user names one or the API asks for one; its error then lists the divisions to choose from",
+          ),
         allowPendingContracts: z
           .boolean()
           .optional()
@@ -196,6 +203,7 @@ export function registerWriteTools(
         comments: input.comments,
         creditorReference: input.creditorReference,
         assignedUserEmail: input.assignedUserEmail,
+        creditorDivisionId: input.creditorDivisionId,
         allowPendingContracts: input.allowPendingContracts,
         isTest: input.isTest,
         tag: input.tag,
