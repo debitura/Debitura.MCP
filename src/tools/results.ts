@@ -86,7 +86,7 @@ const BUSINESS_ERROR_HINTS: Record<string, string> = {
   ClientResponseRequired:
     "Send the requested information first with `send_case_message` or `upload_case_file`, then call `complete_task` again.",
   PersonRequired:
-    "Only a person signed in to Debitura through this connection can do this. The user can do it in the Creditor app (the task's solutionUrl); a partner review can instead be skipped with `skip_partner_review`.",
+    "This connection cannot do this for the user: it needs a person signed in to Debitura, and accepting a quote needs a company admin. Share the solutionUrl so the user can do it in the Creditor app; a partner review can instead be skipped with `skip_partner_review`.",
 };
 
 /**
