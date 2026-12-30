@@ -102,6 +102,10 @@ export function validateClaimAmountAndAge(
     return "preview_case cannot combine age bucket fields with dueDate. Choose one aging mode.";
   }
 
+  // Rule: with declaredCharges, the principal must be in exact cents. Without them it is passed on as before.
+  // Why: principal and charges are stored together as the creditor's statement, and the API cannot see cents that
+  //      JavaScript already lost. Requests without charges must keep working unchanged.
+  // Breaks if: the check is removed because the API also checks cents, or is applied to requests without charges.
   if (
     input.declaredCharges &&
     input.amountToRecover !== undefined &&
