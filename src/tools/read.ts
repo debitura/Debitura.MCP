@@ -2,7 +2,11 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CustomerApiClient } from "../client.js";
 import { jsonResult, textResult, apiErrorResult } from "./results.js";
-import { claimLinesSchema, validateClaimAmountAndAge } from "./claim-amount.js";
+import {
+  claimLinesSchema,
+  declaredChargesSchema,
+  validateClaimAmountAndAge,
+} from "./claim-amount.js";
 import {
   LIFECYCLE_VALUES,
   TASK_TYPE_VALUES,
@@ -187,7 +191,9 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
       description:
         "Fetch one collection case in full detail. Look it up by Debitura case ID (GUID), by your own " +
         "creditor reference (e.g. invoice number), or by the Debitura case reference shown in the portal. " +
-        "Provide exactly one of the three identifiers.",
+        "Provide exactly one of the three identifiers.\n\n" +
+        "submittedBalance, when present, is what was reported when the case was created. It does not change later. " +
+        "interestFees, reminderFees and collectionFees are the fees recorded on the case now. Show the two separately and never add them together.",
       inputSchema: {
         id: z.guid().optional().describe("Debitura case ID (GUID)"),
         creditorReference: z
@@ -214,11 +220,14 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
           ],
         };
       }
+      // Rule: look up the creditor's own reference with the query route, never as a path segment.
+      // Why: the host decodes an encoded slash in a path, so "2026/001" answered 404 for an existing case.
+      // Breaks if: the reference goes back into the path; an assistant then reads "not found" and submits again.
       const { data, error, response } = id
         ? await api.GET("/cases/{id}", { params: { path: { id } } })
         : creditorReference
-          ? await api.GET("/cases/by-creditor-reference/{creditorReference}", {
-              params: { path: { creditorReference } },
+          ? await api.GET("/cases/by-creditor-reference", {
+              params: { query: { creditorReference } },
             })
           : await api.GET("/cases/case-reference/{caseReference}", {
               params: { path: { caseReference: caseReference! } },
@@ -373,13 +382,19 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
     {
       title: "Preview Case (Pricing & Eligibility)",
       description:
-        "Previews eligibility, the assigned collection partner, success fees and required contracts for a proposed case. No case is created.",
+        "Previews eligibility, the assigned collection partner, success fees and required contracts for a proposed case. No case is created. " +
+        "When declaredCharges is sent, submittedBalance returns the principal, the reported interest and fees, the part without a category (unclassified) and the balance on the statement. " +
+        "Show these to the user with the price, partner and contracts. The statement balance is only what the user reported: do not call it the total claim or what the user receives. " +
+        "Under Debitura's standard agreement, the collection partner checks which charges can be collected and keeps the interest and fees it recovers, including those from before submission. " +
+        "Preview again after any change.",
       inputSchema: {
         amountToRecover: z
           .number()
           .positive()
           .optional()
-          .describe("Total principal amount. Omit when sending claimLines"),
+          .describe(
+            "Total principal, without interest and fees added after the due date. Omit when sending claimLines",
+          ),
         amountToRecoverOver6Months: z
           .number()
           .nonnegative()
@@ -396,6 +411,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
           .optional()
           .describe("Cumulative principal more than 730 days overdue"),
         claimLines: claimLinesSchema,
+        declaredCharges: declaredChargesSchema,
         currencyCode: z
           .string()
           .length(3)
@@ -424,6 +440,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
       amountToRecoverOver12Months,
       amountToRecoverOver24Months,
       claimLines,
+      declaredCharges,
       currencyCode,
       debtorType,
       debtorCountryAlpha2,
@@ -437,6 +454,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
           amountToRecoverOver12Months,
           amountToRecoverOver24Months,
           claimLines,
+          declaredCharges,
           dueDate,
         },
         "preview",
@@ -465,6 +483,7 @@ export function registerReadTools(server: McpServer, api: CustomerApiClient): vo
           amountToRecoverOver12Months,
           amountToRecoverOver24Months,
           claimLines,
+          declaredCharges,
           currencyCode,
           dueDate,
           debtor: {

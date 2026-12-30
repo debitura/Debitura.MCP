@@ -110,10 +110,16 @@ what is actually recovered).
 
 ## How to use this
 
-1. \`preview_case\` to confirm a debtor country/currency is eligible and see the
+1. Find the principal: the unpaid invoice amount without interest and fees added
+   after the due date. If the user gives a balance that includes fees, ask how
+   much of it is fees. "1,080 including 80" is principal 1,000 and
+   \`declaredCharges.total\` 80. Never guess the split or a fee category.
+2. \`preview_case\` to confirm a debtor country/currency is eligible and see the
    fee.
-2. Show the user the pricing and any contracts needing signing.
-3. Only on explicit confirmation, \`create_case\`.
+3. Show the user the principal, any reported interest and fees, the balance on the
+   statement, the pricing, the partner and any contracts needing signing. After any
+   change, preview again.
+4. Only on explicit confirmation, \`create_case\`.
 `;
 }
 
