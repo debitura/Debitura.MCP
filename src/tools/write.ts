@@ -4,7 +4,11 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ApiAuth, CustomerApiClient } from "../client.js";
 import { API_BASE_URL, MCP_EXCHANGE_KEY, SERVER_VERSION } from "../config.js";
 import { jsonResult, apiErrorResult, isBusinessErrorResponse } from "./results.js";
-import { claimLinesSchema, validateClaimAmountAndAge } from "./claim-amount.js";
+import {
+  claimLinesSchema,
+  declaredChargesSchema,
+  validateClaimAmountAndAge,
+} from "./claim-amount.js";
 
 const WRITE_ANNOTATIONS = {
   readOnlyHint: false,
@@ -59,14 +63,19 @@ export function registerWriteTools(
       title: "Create Collection Case",
       description:
         "Submits a debt collection case. A collection partner starts recovery against the debtor and contractual fees apply on success. " +
-        "Submission requires the user’s explicit confirmation in the current conversation after reviewing the pricing, assigned partner and required contracts. " +
-        "Retries of the same request use an idempotency key. A business rejection may include contract signing URLs or duplicate-reference details.",
+        "Submission requires the user’s explicit confirmation in the current conversation after reviewing the principal, any reported interest and fees, the pricing, assigned partner and required contracts. " +
+        "If any of these changes, call preview_case again and ask for a new confirmation. " +
+        "The response does not repeat declaredCharges: read submittedBalance from get_case to check what was stored. " +
+        "Each call is a new submission. If the outcome is unknown, look for the case before calling this again. " +
+        "A business rejection may include contract signing URLs or duplicate-reference details.",
       inputSchema: {
         amountToRecover: z
           .number()
           .positive()
           .optional()
-          .describe("Total principal amount. Omit when sending claimLines"),
+          .describe(
+            "Total principal, without interest and fees added after the due date. Omit when sending claimLines",
+          ),
         amountToRecoverOver6Months: z
           .number()
           .nonnegative()
@@ -83,6 +92,7 @@ export function registerWriteTools(
           .optional()
           .describe("Cumulative principal more than 730 days overdue"),
         claimLines: claimLinesSchema,
+        declaredCharges: declaredChargesSchema,
         currencyCode: z.string().length(3).describe('ISO 4217 currency code, e.g. "EUR"'),
         debtor: z
           .object({
@@ -177,6 +187,7 @@ export function registerWriteTools(
         amountToRecoverOver12Months: input.amountToRecoverOver12Months,
         amountToRecoverOver24Months: input.amountToRecoverOver24Months,
         claimLines: input.claimLines,
+        declaredCharges: input.declaredCharges,
         currencyCode: input.currencyCode,
         debtor: input.debtor,
         date: input.date,
@@ -197,16 +208,24 @@ export function registerWriteTools(
         });
 
       let lastError: unknown;
+      let answerLost = false;
       for (let i = 0; i < 3; i++) {
         try {
           const { data, error, response } = await attempt();
           if (data) return jsonResult(data);
           // Retry only transient upstream failures; everything else is final.
-          if ([502, 503, 504].includes(response.status) && i < 2) continue;
+          if ([502, 503, 504].includes(response.status) && i < 2) {
+            answerLost = true;
+            continue;
+          }
           const overlay = createCaseGuidance(response.status, error, input.creditorReference);
-          return apiErrorResult(response.status, error, overlay?.guidance, overlay?.handledCodes);
+          const guidance = isUnknownCreateOutcome(response.status, error, answerLost)
+            ? unknownOutcomeGuidance(input.creditorReference)
+            : overlay?.guidance;
+          return apiErrorResult(response.status, error, guidance, overlay?.handledCodes);
         } catch (err) {
           lastError = err; // network-level failure — safe to retry with the same key
+          answerLost = true;
         }
       }
       return {
@@ -214,7 +233,7 @@ export function registerWriteTools(
         content: [
           {
             type: "text",
-            text: `Network failure submitting the case after 3 attempts (idempotency key ${idempotencyKey}): ${String(lastError)}. The same key was used for all attempts, so no duplicate case was created. Use list_cases to check whether the case was created before retrying.`,
+            text: `Network failure submitting the case after 3 attempts (idempotency key ${idempotencyKey}): ${String(lastError)}. The same key was used for all attempts, so they created at most one case. ${unknownOutcomeGuidance(input.creditorReference)}`,
           },
         ],
       };
@@ -1021,6 +1040,34 @@ function createCaseGuidance(
   // overlay needed, so they intentionally fall through to the rendered lines.
 
   return tips.length > 0 ? { guidance: tips.join("\n"), handledCodes } : undefined;
+}
+
+/** The API may have created the case even though this answer does not say so. */
+function isUnknownCreateOutcome(status: number, body: unknown, answerLost: boolean): boolean {
+  return (
+    status >= 500 ||
+    // A rate-limited retry says nothing about the earlier attempt whose answer was lost.
+    (status === 429 && answerLost) ||
+    (isBusinessErrorResponse(body) &&
+      (body.businessErrors ?? []).some((e) => e.type === "IdempotencyKeyInProgress"))
+  );
+}
+
+// Rule: when create_case ends without a definite answer, the assistant looks for the case and submits again only after
+//       the user confirms.
+// Why: the idempotency key lives for one create_case call. A second call gets a new key, so the API cannot recognise
+//      it as the same submission, and the debtor could get two collection cases.
+// Breaks if: a 5xx, an in-progress 409, a 429 after a lost answer or a network failure is returned without this text, or the text suggests
+//      calling create_case again before looking.
+function unknownOutcomeGuidance(creditorReference: string | undefined): string {
+  const lookup = creditorReference
+    ? `get_case with creditorReference "${creditorReference}"`
+    : 'list_cases with sort "DateCreated:desc"';
+  return (
+    "The outcome is unknown: the case may have been created. Do NOT call create_case again now, because a new call is a new submission. " +
+    `Wait a minute, then look for the case with ${lookup}. ` +
+    "If it is there, use it. If it is not, tell the user and ask for a new confirmation before submitting again."
+  );
 }
 
 // Only the extensions in ALLOWED_EXTENSIONS can reach this function — uploads with any
