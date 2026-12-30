@@ -166,7 +166,10 @@ describe("declaredCharges in preview_case and create_case", () => {
       assert.equal(isError, true);
       assert.equal(requests.length, attempts);
       assert.equal(new Set(requests.map((r) => r.key)).size, 1);
-      assert.match(text, /may have been created[\s\S]*list_cases[\s\S]*creditorReference "INV-1"/);
+      assert.match(
+        text,
+        /may have been created\. Do NOT call create_case again[\s\S]*list_cases[\s\S]*creditorReference "INV-1"/,
+      );
     }
     // A refusal of the request itself is definite, also on a retry.
     const refused = await call("create_case", { amountToRecover: 1000 }, (attempt) => ({
