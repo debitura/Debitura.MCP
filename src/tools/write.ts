@@ -146,8 +146,7 @@ export function registerWriteTools(
           .optional()
           .describe("Email of the team member to own the case" + signedInAssignee),
         creditorDivisionId: z
-          .string()
-          .uuid()
+          .guid()
           .optional()
           .describe(
             "The company division the case belongs to. Omit unless the user names one or the API asks for one; its error then lists the divisions to choose from",
